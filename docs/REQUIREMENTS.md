@@ -61,16 +61,17 @@ Chris's spec of 11 Dec 2026, with IDs. MUST unless marked SHOULD or COULD.
 
 ## 6. Seasonal touches
 
-- SEA-01 What really changes: winter, bare grey trees on the cliff top, occasional snow on the ledges, ice
-  floes on the river; spring, pale new green on the cliff top; summer, full deep-green canopy; fall, orange,
-  red and gold canopy and a few falling leaves.
+- SEA-01 What really changes (Chris, 11 Dec, second request): winter, bare grey trees on the cliff top with
+  snow on them, snow at the cliffs' foot, ice on the river; spring, pink and light green tips on the trees,
+  then pale new green; summer, full deep-green canopy; fall, orange, red and gold canopy and a few falling
+  leaves. Drawn to look professional, not like a cartoon (a continuous forest edge, muted colours, no icons).
 - SEA-02 Driven by date, not weather (offline). Blend gradually by day of year. Stage dates in one config
   table (lower Hudson Valley: leaf-out late April to mid May, full canopy June to September, peak colour
   around late October, bare from mid November to April). Chris tunes them later.
 - SEA-03 Small and quiet: never compete with the Sun path or make the tile busy. No constant animation. A
   one-time gentle animation on refresh is allowed only if smooth and cheap (shown as static frames).
-- SEA-04 Match the style and approach of the Weather app's seasonal decorations (Wotworth/weather), reusing
-  its code where it fits.
+- SEA-04 Originally: match the Weather app's seasonal decorations. Superseded by Chris's 11 Dec requests for
+  a less cartoonish, more professional look (DECISIONS); nothing of the Weather app's art is used now.
 - SEA-05 COULD: shift the tile's palette slightly by season (cooler in winter, warmer in fall). The mockups
   show at least one direction with it and one without.
 

@@ -13,6 +13,9 @@ data class SeasonLook(
     val fallingLeaves: Float,
     val snow: Float,
     val ice: Float,
+    /** Spring: light green bud tips, and pink blossom tips (Chris, 11 Dec). */
+    val tips: Float,
+    val blossom: Float,
     val paletteShift: Float,
     /** The tint the sky leans toward (SEA-05): winter cool, spring fresh, fall warm; blended by date. */
     val tint: Long,
@@ -25,6 +28,7 @@ data class SeasonLook(
                 canopy = blend(s.CANOPY, date), greenDepth = blend(s.GREEN_DEPTH, date),
                 fallColor = blend(s.FALL_COLOR, date), fallingLeaves = blend(s.FALLING_LEAVES, date),
                 snow = blend(s.SNOW, date), ice = blend(s.ICE, date),
+                tips = blend(s.TIPS, date), blossom = blend(s.BLOSSOM, date),
                 paletteShift = shift.second, tint = shift.first,
             )
         }

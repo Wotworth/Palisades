@@ -117,6 +117,11 @@ object PalisadesTokens {
         const val PATH_BELOW_ALPHA = 0.32f
         const val REFERENCE_ALPHA = 0.30f
         const val SUN = 0xFFFFF3C4L
+        /** Cliff face gradient: a little lighter at the top, darker at the foot (toward white/black). */
+        const val CLIFF_TOP_LIGHTEN = 0.05f
+        const val CLIFF_FOOT_DARKEN = 0.08f
+        /** The river leans this far toward the sky colour at the tile's bottom edge (it reflects sky nearer). */
+        const val RIVER_NEAR_SKY = 0.25f
         /** The cliffs' reflection in the river: the cliff colour at this alpha, mirrored at the waterline. */
         const val REFLECTION_ALPHA = 0.45f
     }
@@ -157,9 +162,17 @@ object PalisadesTokens {
         val FALLING_LEAVES = listOf(
             Triple(10, 5, 0.0), Triple(10, 25, 1.0), Triple(11, 12, 1.0), Triple(11, 22, 0.0),
         )
-        /** Occasional snow on the ledges, deepest in January and February. */
+        /** Snow on the trees and the talus (Chris, 11 Dec): from early December, full from Christmas to the end of February. */
         val SNOW = listOf(
-            Triple(12, 1, 0.0), Triple(1, 5, 1.0), Triple(2, 25, 1.0), Triple(3, 25, 0.0),
+            Triple(12, 5, 0.0), Triple(12, 25, 1.0), Triple(2, 28, 1.0), Triple(3, 25, 0.0),
+        )
+        /** Spring (Chris, 11 Dec): light green tips as the buds break, before the canopy fills in. */
+        val TIPS = listOf(
+            Triple(3, 28, 0.0), Triple(4, 18, 1.0), Triple(5, 8, 1.0), Triple(5, 25, 0.0),
+        )
+        /** Spring (Chris, 11 Dec): pink blossom tips (redbud, cherry), mid April to early May. */
+        val BLOSSOM = listOf(
+            Triple(4, 5, 0.0), Triple(4, 22, 1.0), Triple(5, 3, 1.0), Triple(5, 14, 0.0),
         )
         /** Ice floes on the river, midwinter only. */
         val ICE = listOf(
@@ -189,6 +202,9 @@ object PalisadesTokens {
         const val BARE_TREE = 0xFF8C847BL
         const val SPRING_GREEN = 0xFFA9C47FL
         const val SUMMER_GREEN = 0xFF4E8242L
+        /** Spring tips: light yellow-green buds, and pink blossom. */
+        const val SPRING_TIP_GREEN = 0xFFC2DA86L
+        const val BLOSSOM_PINK = 0xFFF0A3C8L
         /** Fall canopy tones, picked per crown: rust, ochre, burgundy, gold, olive-brown, orange. */
         val FALL = longArrayOf(0xFFB4542AL, 0xFFC9973AL, 0xFF7E2E2AL, 0xFFD4B04AL, 0xFF8A6B32L, 0xFFC46A2EL)
         const val SNOW = 0xFFF2F5F9L
@@ -212,35 +228,48 @@ object PalisadesTokens {
 
     object Decorations {
         /**
-         * The tree line: many small crowns along the cliff top, at fixed azimuths so they never shift.
-         * Crown spacing in epx (dense, so they merge into one ragged fringe), tree height in degrees
-         * (clamped in epx), crown width in epx.
+         * The forest edge on the cliff top (Chris, 11 Dec: "more professional"): thin vertical strips at
+         * fixed azimuths, this wide in epx; crowns (the top edge's bumps) and patches (groups of trees that
+         * leaf out and turn together) this wide. Tree height is TER-07's tree line, clamped in epx.
          */
-        const val CROWN_SPACING_EPX = 0.85f
+        const val STRIP_EPX = 0.4f
+        const val CROWN_EPX = 1.6f
+        const val PATCH_EPX = 9f
         const val TREE_MIN_EPX = 1.6f
         const val TREE_MAX_EPX = 4.2f
-        const val CROWN_WIDTH_MIN_EPX = 1.1f
-        const val CROWN_WIDTH_MAX_EPX = 2.3f
-        /** Lightness jitter between crowns, so the canopy has texture rather than one flat colour. */
-        const val CROWN_TONE_JITTER = 0.14f
+        /** The drawn trees' height as a multiple of the true tree line (1 = true height). */
+        const val TREE_DRAW_SCALE = 1.0f
+        /** Fine texture on the top edge (share of the tree height): twiggy when bare, smoother in leaf. */
+        const val BARE_TEXTURE = 0.16f
+        const val LEAF_TEXTURE = 0.07f
+        /** Lightness jitter between strips, so the canopy has texture rather than one flat colour. */
+        const val STRIP_TONE_JITTER = 0.06f
+        /** Fall: the width in epx over which the colour moves from one tree's to the next. */
+        const val FALL_TREE_EPX = 3.2f
+        /** The top part of each tree (share of its height), a little lighter, and where tips, blossom and snow show. */
+        const val TIP_SHARE = 0.45f
+        const val TIP_LIGHTEN = 0.1f
+        /** Spring: share of the forest edge in pink blossom at its peak. */
+        const val BLOSSOM_SHARE = 0.5f
+        /** Winter: how white the snow makes the tree tops and the rest of the trees at full snow. */
+        const val SNOW_ON_TIPS = 0.95f
+        const val SNOW_ON_BODY = 0.3f
         /** Distance haze: tree, snow and leaf colours move this far toward the sky colour. */
         const val HAZE = 0.2f
-        /** Bare twigs: line widths in epx, and the faint mass of twigs as a band of this alpha. */
-        const val TRUNK_EPX = 0.32f
-        const val TWIG_EPX = 0.22f
-        const val TWIG_MASS_ALPHA = 0.28f
-        /** Snow: a dusting along the ridge, broken lines along two ledges (share of the cliff height), a pale foot. */
-        const val SNOW_TOP_ALPHA = 0.6f
-        val SNOW_LEDGES = floatArrayOf(0.28f, 0.55f)
-        const val SNOW_LEDGE_ALPHA = 0.3f
-        const val SNOW_SEGMENT_EPX = 4.5f
-        const val SNOW_FOOT_ALPHA = 0.14f
-        /** Ice floes on the river at full ice, per 100 epx of tile width. */
-        const val ICE_FLOES_PER_100EPX = 9
-        /** Falling leaves at full: at most this many on the tile. */
+        /** Snow on the talus at the cliffs' foot: a soft band this tall, this opaque at full snow. */
+        const val SNOW_FOOT_EPX = 3f
+        const val SNOW_FOOT_ALPHA = 0.22f
+        /** The cliff face's columns: faint seams this far apart, this wide, this opaque. */
+        const val SEAM_SPACING_EPX = 1.5f
+        const val SEAM_EPX = 0.3f
+        const val SEAM_LIGHT_ALPHA = 0.05f
+        const val SEAM_DARK_ALPHA = 0.08f
+        /** Ice slivers on the river at full ice, per 100 epx of tile width. */
+        const val ICE_FLOES_PER_100EPX = 10
+        /** Falling leaves at full: at most this many specks on the tile, this long. */
         const val FALLING_LEAVES_MAX = 4
-        const val LEAF_EPX = 3.0f
-        /** Seed for the fixed scatter of crowns, snow, floes and leaves (the scene is the same each day). */
+        const val LEAF_EPX = 1.4f
+        /** Seed for the fixed scatter of trees, snow, ice and leaves (the scene is the same each day). */
         const val SEED = 1883L
     }
 
