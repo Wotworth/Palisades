@@ -87,7 +87,14 @@ class TileScene(
     val december: SunDay,
     val equinox: SunDay,
     val accent: Long = K.ACCENT,
+    /** ANI-01: the time of the previous refresh, and how far (0..1) the refresh animation has run. */
+    val animFrom: Instant? = null,
+    val progress: Float = 1f,
 ) {
+    /** Ease-out (cubic): quick start, gentle stop. */
+    val eased: Float get() = 1f - (1f - progress.coerceIn(0f, 1f)).let { it * it * it }
+    /** Where the Sun dot is drawn: gliding from the last refresh's time to now. */
+    val dotTime: Instant get() = animFrom?.let { Instant.ofEpochMilli(it.toEpochMilli() + ((now.toEpochMilli() - it.toEpochMilli()) * eased).toLong()) } ?: now
     val season: SeasonLook = SeasonLook.of(day.date)
     val zone: ZoneId = day.zone
 }
@@ -197,9 +204,10 @@ fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, me
             drawPolyline(above.map { Offset(view.x(it.azimuth), view.y(it.elevation)) }, white.copy(alpha = K.PATH_ALPHA), pathStroke)
 
             // GFX-04: the Sun while it is up, drawn before the cliffs so it sinks behind them.
-            val up = scene.now.isAfter(day.solarNoon.minusSeconds(6 * 3600)) && scene.now.isBefore(day.behindCliffs)
+            val t = scene.dotTime
+            val up = t.isAfter(day.solarNoon.minusSeconds(6 * 3600)) && t.isBefore(day.behindCliffs)
             if (up) {
-                val p = day.pos(scene.now)
+                val p = day.pos(t)
                 val r = if (tile == TileSize.LARGE) St.SUN_RADIUS_LARGE else St.SUN_RADIUS
                 drawCircle(sunColor, r, Offset(view.x(p.azimuth), view.y(p.elevation)))
             }
@@ -251,7 +259,7 @@ fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, me
             if (look.seasonal) drawRiverSeason(view, scene, tile)
 
             // GFX-03: the crossing point; after the Sun has gone, a set marker (a half Sun on the cliff line).
-            val cx = view.x(crossAz); val cy = view.y(scene.horizon.angleAt(crossAz))
+            val cx = view.x(crossAz); val cy = view.y(day.skyline(crossAz))
             if (up) {
                 drawCircle(white, St.MARKER_RADIUS, Offset(cx, cy), style = Stroke(St.MARKER_STROKE))
             } else {
@@ -266,7 +274,7 @@ fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, me
 }
 
 private fun treeHeight(view: View) =
-    (Dec.TREE_HEIGHT_DEG * view.sy).toFloat().coerceIn(Dec.TREE_MIN_EPX, Dec.TREE_MAX_EPX)
+    (PalisadesTokens.Terrain.TREE_LINE_DEG * view.sy).toFloat().coerceIn(Dec.TREE_MIN_EPX, Dec.TREE_MAX_EPX)
 
 /** A colour a little lighter or darker (t in -1..1). */
 private fun tone(c: Color, t: Float) = if (t >= 0) mix(c, Color.White, t) else mix(c, Color.Black, -t)
@@ -309,7 +317,7 @@ private fun DrawScope.drawCliffSeason(view: View, scene: TileScene, tile: TileSi
         for (i in first..last) {
             val x = view.x((i + (hash01(i, 1) - 0.5f) * 0.8f) * spacingDeg)
             val base = view.y(scene.horizon.angleAt(view.az(x))) + 0.3f
-            val th = h * (0.6f + 0.55f * hash01(i, 2))
+            val th = h * (0.7f + 0.3f * hash01(i, 2))
             val col = tone(bare, (hash01(i, 21) - 0.5f) * 0.3f).copy(alpha = 0.85f * bareAlpha)
             val lean = (hash01(i, 22) - 0.5f) * 0.5f
             val top = Offset(x + lean, base - th)
@@ -342,7 +350,7 @@ private fun DrawScope.drawCliffSeason(view: View, scene: TileScene, tile: TileSi
         for (i in first..last) {
             val x = view.x((i + (hash01(i, 1) - 0.5f) * 0.8f) * spacingDeg)
             val base = view.y(scene.horizon.angleAt(view.az(x))) + 0.2f
-            val th = h * (0.6f + 0.55f * hash01(i, 2)) * (0.55f + 0.45f * s.canopy)
+            val th = h * (0.7f + 0.3f * hash01(i, 2)) * (0.55f + 0.45f * s.canopy)
             val w = Dec.CROWN_WIDTH_MIN_EPX + (Dec.CROWN_WIDTH_MAX_EPX - Dec.CROWN_WIDTH_MIN_EPX) * hash01(i, 24)
             // Each crown turns at its own pace around the stage's fall-colour value.
             val turn = (s.fallColor * 1.6f - 0.6f * hash01(i, 25)).coerceIn(0f, 1f)
@@ -365,11 +373,12 @@ private fun DrawScope.drawCliffSeason(view: View, scene: TileScene, tile: TileSi
     for (i in 0 until n) {
         val x = tile.w * (0.12f + 0.76f * hash01(i, 7))
         val top = ridge(x)
-        val y = top - 2f + (view.yWater.toFloat() - top) * (0.15f + 0.6f * hash01(i, 8))
+        val y = top - 2f + (view.yWater.toFloat() - top) * (0.15f + 0.6f * hash01(i, 8)) -
+            PalisadesTokens.Animation.LEAF_DRIFT_EPX * (1f - scene.eased)
         val col = haze(argb(c.FALL[(i * 2 + 1) % c.FALL.size])).copy(alpha = 0.9f)
         val sz = Dec.LEAF_EPX * (0.8f + 0.4f * hash01(i, 9))
         translate(x - sz / 2, y - sz / 2) {
-            rotate(-60f + 120f * hash01(i, 10), pivot = Offset(sz / 2, sz / 2)) {
+            rotate(-60f + 120f * hash01(i, 10) - PalisadesTokens.Animation.LEAF_TURN_DEG * (1f - scene.eased), pivot = Offset(sz / 2, sz / 2)) {
                 scale(sz / 24f, sz / 24f, pivot = Offset.Zero) { drawPath(MAPLE_LEAF, col) }
             }
         }

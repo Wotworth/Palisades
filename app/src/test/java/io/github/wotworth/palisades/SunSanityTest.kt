@@ -50,7 +50,7 @@ class SunSanityTest {
         sb.appendLine()
         sb.appendLine("Viewpoint ${PalisadesTokens.Viewpoint.LAT}, ${PalisadesTokens.Viewpoint.LON}, eye ${PalisadesTokens.Viewpoint.EYE_M} m above the river. Times Eastern (EST/EDT).")
         sb.appendLine()
-        sb.appendLine("| Date | Solar noon | Noon elevation | Official sunset | Sunset azimuth | Behind the Palisades | Azimuth there | Cliff angle there | Minutes earlier |")
+        sb.appendLine("| Date | Solar noon | Noon elevation | Official sunset | Sunset azimuth | Behind the Palisades (cliffs + 0.5° trees) | Azimuth there | Terrain angle there (trees not included) | Minutes earlier |")
         sb.appendLine("|---|---|---|---|---|---|---|---|---|")
         for (d in dates) {
             val s = SunDay(d, h)

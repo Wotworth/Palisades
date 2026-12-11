@@ -21,6 +21,16 @@ object PalisadesTokens {
         const val HORIZON_ASSET = "horizon.csv"
     }
 
+    // ---- Terrain (TER) -----------------------------------------------------------------------------
+
+    object Terrain {
+        /**
+         * TER-07 (Chris, 11 Dec): the real tree line on the cliff top, which the bare-earth elevation data
+         * lacks, as a constant angle added to the terrain horizon all year. The drawn trees are this tall.
+         */
+        const val TREE_LINE_DEG = 0.5
+    }
+
     // ---- Sun (SUN) ---------------------------------------------------------------------------------
 
     object Sun {
@@ -189,6 +199,17 @@ object PalisadesTokens {
         const val FALL_TINT = 0xFFC8742EL
     }
 
+    /**
+     * ANI-01 (Chris, 11 Dec): the one-time gentle animation when the tile refreshes. The Sun dot glides
+     * along the arc from where it was at the last refresh to where it is now (ease-out), and in fall the
+     * falling leaves drift down a little. Nothing else moves, and nothing moves between refreshes.
+     */
+    object Animation {
+        const val DURATION_MS = 1500L
+        const val LEAF_DRIFT_EPX = 3f
+        const val LEAF_TURN_DEG = 25f
+    }
+
     object Decorations {
         /**
          * The tree line: many small crowns along the cliff top, at fixed azimuths so they never shift.
@@ -196,7 +217,6 @@ object PalisadesTokens {
          * (clamped in epx), crown width in epx.
          */
         const val CROWN_SPACING_EPX = 0.85f
-        const val TREE_HEIGHT_DEG = 0.75
         const val TREE_MIN_EPX = 1.6f
         const val TREE_MAX_EPX = 4.2f
         const val CROWN_WIDTH_MIN_EPX = 1.1f

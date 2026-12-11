@@ -39,16 +39,19 @@ What to look for:
 
 Viewpoint 40.995 N, 73.886 W, eye 2 m above the river. Times Eastern.
 
-| Date | Noon elevation | Official sunset | Sunset azimuth | Behind the Palisades | Azimuth there | Cliff angle there | Minutes earlier |
-|---|---|---|---|---|---|---|---|
-| 2026-12-11 | 26.00° | 4:27 PM | 239.6° | 4:03 PM | 235.5° | 3.56° | 24.6 |
-| 2026-12-21 | 25.60° | 4:31 PM | 239.1° | 4:07 PM | 235.2° | 3.32° | 23.2 |
-| 2027-03-20 | 48.96° | 7:08 PM | 270.8° | 6:36 PM | 265.7° | 5.43° | 31.1 |
-| 2027-06-21 | 72.45° | 8:31 PM | 302.7° | 8:10 PM | 299.2° | 3.12° | 21.4 |
-| 2027-09-23 | 48.84° | 6:51 PM | 270.4° | 6:21 PM | 265.3° | 5.37° | 30.7 |
+Since Chris's answer (11 Dec), "behind the Palisades" includes a 0.5° tree line on top of the terrain
+(TER-07); the previous bare-earth times were 1.7 to 3.5 minutes later.
 
-(The tile rounds down to the minute, as clocks do: 4:02:44 shows as 4:02.) Through 2027 the gap is 19.7 to
-31.8 minutes: fewest on 13 Jul, most on 25 Mar. Full table with seconds: [PH-0-numbers.md](PH-0-numbers.md).
+| Date | Noon elevation | Official sunset | Sunset azimuth | Behind the Palisades (cliffs + 0.5° trees) | Azimuth there | Minutes earlier |
+|---|---|---|---|---|---|---|
+| 2026-12-11 | 26.00° | 4:27 PM | 239.6° | 4:00 PM | 235.2° | 26.4 |
+| 2026-12-21 | 25.60° | 4:30 PM | 239.1° | 4:03 PM | 234.6° | 26.7 |
+| 2027-03-20 | 48.96° | 7:07 PM | 270.8° | 6:34 PM | 265.3° | 33.5 |
+| 2027-06-21 | 72.45° | 8:31 PM | 302.7° | 8:07 PM | 298.8° | 24.1 |
+| 2027-09-23 | 48.84° | 6:51 PM | 270.4° | 6:18 PM | 264.9° | 33.1 |
+
+(The tile rounds down to the minute, as clocks do: 4:02:44 shows as 4:02.) Through 2027 the gap is 22.9 to
+34.5 minutes: fewest on 1 Jun, most on 26 Mar. Full table with seconds: [PH-0-numbers.md](PH-0-numbers.md).
 
 - Expected solstice sunset azimuths ~238° and ~302°: got **239.1°** and **302.7°**. Expected noon
   elevations ~25° and ~72°: got **25.6°** and **72.45°** (90 − 41.0 ∓ 23.44 = 25.6 and 72.4).
@@ -60,9 +63,8 @@ Viewpoint 40.995 N, 73.886 W, eye 2 m above the river. Times Eastern.
   skyline is lower (3.1°) and the Sun drops more steeply. That's physically right.
 
 Flags (nothing looks wrong, but worth knowing):
-1. **Bare earth.** USGS 3DEP has no trees or buildings. The real tree line on the cliff top adds roughly
-   0.4–0.7° (15–20 m at 1.6–3 km), so in leaf season the Sun really disappears a few minutes earlier than
-   shown. Open question Q1.
+1. **Bare earth.** USGS 3DEP has no trees or buildings. Chris chose (Q1) to add a 0.5° tree line all
+   year; it is in the times above and the drawn trees are that tall.
 2. **The viewpoint is on the bank.** 40.995, −73.886 is on the water's edge: the ground there is 1.8 m and
    the river 1.4 m below sea level (USGS flattens rivers). I kept the eye 2 m above the river and ignored the
    first 100 m. Standing on the bank instead would lower the cliff angles by at most 0.11°.
@@ -97,3 +99,9 @@ Direction **d** with the June and December reference paths, the path stopping at
 now starts at 200° instead of 226°, so December's whole afternoon fits, and today's arc starts at solar
 noon like the reference paths. [d-overview](../../mockups/d-overview.png),
 [d-year](../../mockups/d-year.png). See also [how-to-read.png](../../mockups/how-to-read.png).
+
+Then (Chris, 11 Dec): trees less cartoonish, redrawn as a distant forest
+([d-seasons-closeup](../../mockups/d-seasons-closeup.png)); a 0.5° tree line (Q1); and the gentle refresh
+animation (Q2): the Sun glides along the arc from its last spot to the new one in 1.5 s, and in fall the
+leaves drift down a little ([d-animation-frames](../../mockups/d-animation-frames.png)). Chris approved d
+for Phase 1.

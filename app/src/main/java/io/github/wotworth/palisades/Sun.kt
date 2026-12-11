@@ -91,8 +91,11 @@ data class PathPoint(val at: Instant, val azimuth: Double, val elevation: Double
  * noon to official sunset, official sunset (top edge at the flat horizon, apparent), and when and where
  * the Sun's top edge drops below the terrain horizon ("behind the Palisades").
  */
-class SunDay(val date: LocalDate, val horizon: Horizon, val lat: Double = PalisadesTokens.Viewpoint.LAT, val lon: Double = PalisadesTokens.Viewpoint.LON, val zone: ZoneId = ZoneId.of(PalisadesTokens.Viewpoint.ZONE)) {
+class SunDay(val date: LocalDate, val horizon: Horizon, val treeLine: Double = PalisadesTokens.Terrain.TREE_LINE_DEG, val lat: Double = PalisadesTokens.Viewpoint.LAT, val lon: Double = PalisadesTokens.Viewpoint.LON, val zone: ZoneId = ZoneId.of(PalisadesTokens.Viewpoint.ZONE)) {
     fun pos(at: Instant) = Sun.position(at, lat, lon)
+
+    /** TER-07: what hides the Sun: the terrain horizon plus the tree line on top of it. */
+    fun skyline(az: Double) = horizon.angleAt(az) + treeLine
 
     /** Solar noon: the highest point, found by golden-section search over the local day's 10:00 to 15:00. */
     val solarNoon: Instant = run {
@@ -109,14 +112,14 @@ class SunDay(val date: LocalDate, val horizon: Horizon, val lat: Double = Palisa
     /** Official sunset: the top edge's apparent elevation reaches 0 (the flat horizon). */
     val sunset: Instant = findAfterNoon { p -> Sun.topEdge(p) - 0.0 }
 
-    /** Behind the Palisades: the top edge's apparent elevation reaches the terrain horizon at its azimuth. */
-    val behindCliffs: Instant = findAfterNoon { p -> Sun.topEdge(p) - horizon.angleAt(p.azimuth) }
+    /** Behind the Palisades: the top edge's apparent elevation reaches the skyline (terrain and tree line) at its azimuth. */
+    val behindCliffs: Instant = findAfterNoon { p -> Sun.topEdge(p) - skyline(p.azimuth) }
 
     val sunsetPos: SunPos get() = pos(sunset)
     val behindPos: SunPos get() = pos(behindCliffs)
 
     /** The Sun's centre crosses the cliff line (where the drawn arc meets it), a minute or two before [behindCliffs]. */
-    val centreCrossing: Instant = findAfterNoon { p -> p.elevation - horizon.angleAt(p.azimuth) }
+    val centreCrossing: Instant = findAfterNoon { p -> p.elevation - skyline(p.azimuth) }
 
     /** Minutes the Sun disappears behind the cliffs before official sunset. */
     val minutesEarly: Double get() = (sunset.epochSecond - behindCliffs.epochSecond) / 60.0

@@ -42,7 +42,7 @@ import java.time.ZoneId
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(application = Application::class, qualifiers = "w1000dp-h2400dp-port-xxhdpi")
+@Config(application = Application::class, qualifiers = "w1300dp-h2400dp-port-xxhdpi")
 class MockupTest {
     private val zone = ZoneId.of(PalisadesTokens.Viewpoint.ZONE)
     private val h = Fixtures.horizon
@@ -129,6 +129,43 @@ class MockupTest {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 BasicText(date.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }, style = style(12), modifier = Modifier.width(30.dp))
                                 PalisadesTile(s, look, TileSize.WIDE, 1f)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * ANI-01: the refresh animation as still frames (direction d, wide): the dot gliding 15 minutes along
+     * the arc; the refresh at which it goes behind the trees; and fall leaves drifting.
+     */
+    @Test fun animationFrames() {
+        val steps = listOf(0f, 0.25f, 0.5f, 0.75f, 1f)
+        val dur = PalisadesTokens.Animation.DURATION_MS / 1000f
+        fun at(d: LocalDate, hh: Int, mm: Int) = d.atTime(hh, mm).atZone(zone).toInstant()
+        val dec = SunDay(today, h)
+        val oct = SunDay(LocalDate.of(2027, 10, 20), h)
+        val rows = listOf(
+            Triple("11 Dec, refresh at 3:15 PM (Sun moves from 3:00)", dec, at(today, 15, 0) to at(today, 15, 15)),
+            Triple("11 Dec, refresh at 4:05 PM (Sun goes behind the trees at ${java.time.format.DateTimeFormatter.ofPattern("h:mm").format(dec.behindCliffs.atZone(zone))})", dec,
+                dec.behindCliffs.minusSeconds(600) to dec.behindCliffs.plusSeconds(300)),
+            Triple("20 Oct, refresh: the Sun moves and the leaves drift down", oct, oct.behindCliffs.minusSeconds(4500) to oct.behindCliffs.minusSeconds(3600)),
+        )
+        captureRoboImage(File(out, "d-animation-frames.png").path) {
+            Start {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BasicText("d. Refresh animation, still frames (wide tile). Every 15 minutes the Sun glides from its last position to the new one in ${"%.1f".format(dur)} s, slowing to a stop; in fall the leaves drift down a little. Then nothing moves until the next refresh.",
+                        style = style(12), modifier = Modifier.width(1200.dp))
+                    for ((label, d, span) in rows) {
+                        BasicText(label, style = style(12))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (p in steps) {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    PalisadesTile(TileScene(d, span.second, h, june, december, equinox, animFrom = span.first, progress = p), Look.of(Direction.D), TileSize.WIDE, 1f)
+                                    BasicText("${"%.2f".format(p * dur)} s", style = style(11, Color(0xFFBBBBBB)))
+                                }
                             }
                         }
                     }

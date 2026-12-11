@@ -34,6 +34,7 @@ Chris's spec of 11 Dec 2026, with IDs. MUST unless marked SHOULD or COULD.
 - TER-03 Saved as a small data file that ships with the app; the generating script is committed.
 - TER-04 The app reads that file (no network).
 - TER-05 The cliff silhouette in the graphic comes from this data, not drawn by hand.
+- TER-07 (Chris, 11 Dec, Q1) A 0.5° tree line on top of the terrain counts for "behind the Palisades".
 
 ## 4. Sun
 
@@ -73,6 +74,11 @@ Chris's spec of 11 Dec 2026, with IDs. MUST unless marked SHOULD or COULD.
 - SEA-05 COULD: shift the tile's palette slightly by season (cooler in winter, warmer in fall). The mockups
   show at least one direction with it and one without.
 
+## 6a. Animation
+
+- ANI-01 (Chris, 11 Dec, Q2) On each refresh the Sun dot glides along the arc from its last position to the
+  new one (1.5 s, ease-out); in fall the falling leaves drift down a little. Nothing moves between refreshes.
+
 ## 7. Tile and text
 
 - TIL-01 Windows 10 Mobile sizes: medium 2x2 (114 epx), wide 4x2 (232 x 114), large 4x4 (232 x 232).
@@ -99,6 +105,5 @@ Chris's spec of 11 Dec 2026, with IDs. MUST unless marked SHOULD or COULD.
 
 ## 9. Open questions
 
-- Q1 Trees on the skyline: the elevation data is bare earth. Add an allowance for the real tree line on the
-  cliff top (about +0.5°, a few minutes earlier in leaf season)? Default: no, bare earth.
-- Q2 The one-time animation on refresh (SEA-03): none in PH-0. Default: none.
+- Q1 Answered 11 Dec: add a 0.5° tree line (TER-07).
+- Q2 Answered 11 Dec: yes, a gentle animation (ANI-01).
