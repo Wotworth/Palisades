@@ -1,7 +1,7 @@
 # Status
 
-**Phase:** PH-1 built in the session (11 Dec), not pushed: the Wotworth/Palisades repository doesn't exist
-yet (the session can't create repositories). PH-0 accepted 11 Dec (direction d, solstice paths, forest
+**Phase:** PH-1 pushed to Wotworth/Palisades (11 Dec). CI builds and tests pass; no release yet, because
+the signing secrets aren't set. PH-0 accepted 11 Dec (direction d, solstice paths, forest
 trees, 0.5° tree line, gentle animation).
 
 ## Done
@@ -20,8 +20,8 @@ trees, 0.5° tree line, gentle animation).
 
 ## Next
 
-1. Chris creates the private repo Wotworth/Palisades; push main; CI runs.
-2. Chris adds the five signing secrets (README, "Signing key"); CI publishes the release.
+1. Chris adds the five signing secrets (README, "Signing key") and runs the workflow; CI publishes the release.
+2. The session checks the run and the release.
 3. Chris installs it next to launcher v0.9.193 and runs the PH-1 report's phone steps.
 
 ## Open questions
