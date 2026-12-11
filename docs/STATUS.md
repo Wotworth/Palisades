@@ -9,7 +9,9 @@ trees, 0.5° tree line, gentle animation).
 - PH-0: terrain horizon (USGS 3DEP), Sun (NOAA, checked against astropy), four directions, mockups, report.
 - PH-1: tile picture provider (layers + dot track for the glide), quarter-hour updates with WorkManager,
   settings page, own signing key (not in the repo), CI workflow, launcher handoff (docs/LAUNCHER-HANDOFF.md).
-- 34 unit and screenshot tests pass in the session; release build (shrunk) builds. Report: docs/reports/PH-1.md.
+- 11 Dec: forest redrawn (snow on the trees, pink and light green spring tips, full green, fall colours;
+  cliffs, river, ice and leaves less cartoonish), trees at true height (Chris's choice).
+- 35 unit and screenshot tests pass in the session; release build (shrunk) builds. Report: docs/reports/PH-1.md.
 
 ## Next
 

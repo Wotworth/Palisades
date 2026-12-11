@@ -30,9 +30,6 @@ class SeasonsCloseupTest {
 
     @Test fun seasonsCloseup() = sheet(1f, "mockups/d-seasons-closeup.png")
 
-    /** For Chris's choice (11 Dec): the same with the trees drawn twice their true height. */
-    @Test fun seasonsCloseupTallTrees() = sheet(2f, "mockups/d-seasons-closeup-tall-trees.png")
-
     private fun sheet(treeScale: Float, path: String) {
         io.github.wotworth.palisades.ui.drawScale = treeScale
         val c = ApplicationProvider.getApplicationContext<Application>()
