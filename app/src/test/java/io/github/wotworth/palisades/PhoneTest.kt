@@ -63,7 +63,16 @@ class PhoneTest {
             val a = track[i]; val b = track[minOf(i + 1, track.size - 1)]
             val f = if (b.t == a.t) 0f else (t - a.t.toEpochMilli()).toFloat() / (b.t.toEpochMilli() - a.t.toEpochMilli())
             val x = a.x + (b.x - a.x) * f; val y = a.y + (b.y - a.y) * f
-            canvas.drawCircle(x * px, y * px, dotRadius(tile) * px, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PalisadesTokens.Colors.SUN.toInt() })
+            // The dot as the handoff describes it: a halo (radial gradient), then the disc.
+            val r = dotRadius(tile) * px
+            val sun = PalisadesTokens.Colors.SUN.toInt()
+            val l = PalisadesTokens.Light
+            fun withAlpha(a: Float) = (sun and 0xFFFFFF) or ((a * 255).toInt() shl 24)
+            canvas.drawCircle(x * px, y * px, r * l.HALO_RADIUS, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = android.graphics.RadialGradient(x * px, y * px, r * l.HALO_RADIUS,
+                    intArrayOf(withAlpha(l.HALO_ALPHA), withAlpha(l.HALO_ALPHA * 0.45f), 0), floatArrayOf(0f, 0.35f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            })
+            canvas.drawCircle(x * px, y * px, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = sun })
         }
         canvas.drawBitmap(front, 0f, 0f, null)
         canvas.drawBitmap(leaves, 0f, -PalisadesTokens.Animation.LEAF_DRIFT_EPX * px * (1f - eased), null)
@@ -76,8 +85,8 @@ class PhoneTest {
         val s = e.state().first
         val tile = TileSize.WIDE
         val w = (tile.w * px).toInt(); val h = (tile.h * px).toInt()
-        val full = TileEngine.render(c, e.scene(s, 0xFF0050EF), s.settings, tile, w, h, Layer.FULL)
-        val layered = launcherFrame(e, tile, 1f, 0xFF0050EF)
+        val full = TileEngine.render(c, e.scene(s, PalisadesTokens.Colors.ACCENT), s.settings, tile, w, h, Layer.FULL)
+        val layered = launcherFrame(e, tile, 1f, PalisadesTokens.Colors.ACCENT)
         var differ = 0
         for (y in 0 until h) for (x in 0 until w) {
             val p = full.getPixel(x, y); val q = layered.getPixel(x, y)
@@ -93,13 +102,13 @@ class PhoneTest {
         val e0 = engineAt(at(10, 20, 16, 45)); e0.state()
         val e = engineAt(at(10, 20, 17, 0))
         e.state()
-        val frames = listOf(0f, 0.25f, 0.5f, 0.75f, 1f).map { launcherFrame(e, TileSize.WIDE, it, 0xFF0050EF) }
+        val frames = listOf(0f, 0.25f, 0.5f, 0.75f, 1f).map { launcherFrame(e, TileSize.WIDE, it, PalisadesTokens.Colors.ACCENT) }
         val gap = 12
         val strip = Bitmap.createBitmap(frames[0].width, frames.size * (frames[0].height + gap) - gap, Bitmap.Config.ARGB_8888)
         Canvas(strip).apply { drawColor(0xFF000000.toInt()); frames.forEachIndexed { i, f -> drawBitmap(f, 0f, (i * (f.height + gap)).toFloat(), null) } }
         File(out, "glide-frames.png").outputStream().use { strip.compress(Bitmap.CompressFormat.PNG, 100, it) }
 
-        // The three sizes as the provider draws them, on a different accent (the launcher passes Chris's).
+        // The three sizes as the provider draws them, on another accent (the launcher passes the tile's colour).
         val d = engineAt(LocalDateTime.of(2026, 12, 11, 15, 7).atZone(TileModel.zone).toInstant())
         val st = d.state().first
         val pics = TileSize.entries.map { t -> TileEngine.render(c, d.scene(st, 0xFFE51400), st.settings, t, (t.w * px).toInt(), (t.h * px).toInt(), Layer.FULL) }

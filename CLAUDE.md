@@ -15,6 +15,7 @@
 - Before pushing, compile and run the unit and screenshot tests in the session (Zune repo docs/cloud-setup.md; record images with `-Proborazzi.test.record=true`). Never call a build ready until CI has passed and the release exists.
 - Never claim something works on the phone. Say what CI proved and give me numbered steps for what only the phone can show.
 - The look is Windows 10 Mobile (Metro), matching wp-launcher: no ripple effects, Material components or icons, rounded cards, shadows or floating buttons.
+- The tile picture itself is not bound by flat Metro (Chris, 11 Dec): use gradients, glow, haze, shading and texture wherever they make the scene look less like a cartoon. Default tile colour: Windows 10 green #10893E.
 - Fully offline: no network, no location permission (viewpoint constant only). No ads, feeds or notifications.
 - Launcher changes are never made from this repo: write them in docs/LAUNCHER-HANDOFF.md for the launcher's session.
 - Code copied from my other repos keeps a header naming the file and commit.

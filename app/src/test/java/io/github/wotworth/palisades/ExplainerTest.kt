@@ -73,7 +73,7 @@ class ExplainerTest {
                         val yW = 455.0
                         fun x(az: Double) = ((az - azFrom) * s * k).toFloat()
                         fun y(el: Double) = ((yW - el * s) * k).toFloat()
-                        drawRect(Color(0xFF0050EF), Offset.Zero, Size(size.width, y(0.0)))
+                        drawRect(Color(PalisadesTokens.Colors.ACCENT.toInt()), Offset.Zero, Size(size.width, y(0.0)))
                         // Arcs: solar noon to sunset for three dates.
                         for ((d, a) in listOf(jun to 1f, mar to 0.8f, dec to 0.8f)) {
                             val p = Path(); var first = true

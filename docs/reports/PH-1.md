@@ -25,7 +25,7 @@ publish the signed release.
 
 ## Pictures
 
-The settings page (11 Dec 3:07 PM; preview on cobalt, the launcher passes your accent):
+The settings page (11 Dec 3:07 PM; preview on the default green; on Start the launcher passes the tile's colour):
 
 ![settings](PH-1/settings.png)
 
@@ -33,7 +33,7 @@ With design b and everything off (live updates off: no dot, drawn once a day):
 
 ![settings off](PH-1/settings-off.png)
 
-The provider's pictures at medium, wide and large, 3 px per epx, on a red accent (11 Dec, 3:07 PM):
+The provider's pictures at medium, wide and large, 3 px per epx, on a red tile colour to show it follows the colour it's given (11 Dec, 3:07 PM):
 
 ![sizes](PH-1/provider-sizes.png)
 
@@ -49,7 +49,7 @@ These need the launcher's side too (handoff), and a release built by CI.
 1. Install the APK from the release page. Open **Palisades** from the app list: the page should match the
    settings picture above. Flip each switch and pick each design: the preview changes at once.
 2. After the launcher has its side: pin the Palisades app tile from the app list. Try medium, wide and
-   large. It should be your accent colour with today's times along the bottom, and no separate label.
+   large. It should be green (or the tile's colour) with today's times along the bottom, and no separate label.
 3. Between about noon and 4:00 PM (December), stay on Start across a quarter hour (say 2:59 to 3:01): the
    dot glides a short way along the arc and stops. Nothing moves otherwise.
 4. Just after the Sun goes behind the cliffs (about 4:01 PM in mid-December): the dot is gone and a half-Sun

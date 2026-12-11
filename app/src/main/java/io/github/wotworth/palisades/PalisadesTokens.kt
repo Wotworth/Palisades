@@ -104,26 +104,65 @@ object PalisadesTokens {
     // ---- Colours (VIS) ---------------------------------------------------------------------------
 
     object Colors {
-        /** Mockups only: the launcher draws the tile in Chris's accent. W10M cobalt, as in Commute's preview. */
-        const val ACCENT = 0xFF0050EFL
+        /**
+         * The default tile colour (Chris, 11 Dec: "default to a green theme"): Windows 10's green, as his
+         * solid Start tiles are. The launcher passes the tile's own colour when it has one.
+         */
+        const val ACCENT = 0xFF10893EL
         const val TEXT = 0xFFFFFFFFL
-        /** Cliff face: black over the sky colour. */
-        const val CLIFF_SHADE = 0.42f
-        /** River: black over the sky colour. */
-        const val RIVER_SHADE = 0.26f
         /** The waterline under the cliffs: white. */
         const val WATERLINE_ALPHA = 0.18f
         const val PATH_ALPHA = 0.92f
         const val PATH_BELOW_ALPHA = 0.32f
         const val REFERENCE_ALPHA = 0.30f
         const val SUN = 0xFFFFF3C4L
-        /** Cliff face gradient: a little lighter at the top, darker at the foot (toward white/black). */
-        const val CLIFF_TOP_LIGHTEN = 0.05f
-        const val CLIFF_FOOT_DARKEN = 0.08f
-        /** The river leans this far toward the sky colour at the tile's bottom edge (it reflects sky nearer). */
-        const val RIVER_NEAR_SKY = 0.25f
-        /** The cliffs' reflection in the river: the cliff colour at this alpha, mirrored at the waterline. */
-        const val REFLECTION_ALPHA = 0.45f
+    }
+
+    /**
+     * Light and depth (Chris, 11 Dec: don't keep to flat Metro where it makes the scene look like a
+     * cartoon). The sky darkens upward and lightens to the horizon, with a warm glow around the Sun
+     * (or where it went down); the Sun glows; the cliffs are a backlit silhouette, hazier where they
+     * are farther away, with light along the treetops near the Sun; the water reflects the sky and
+     * glitters under the Sun. Amounts are 0..1 alphas or shares toward white/black/the glow colour.
+     */
+    object Light {
+        const val SKY_TOP_DARKEN = 0.30f
+        const val SKY_HORIZON_LIGHTEN = 0.14f
+        const val GLOW = 0xFFFFC870L
+        /** The sunset glow at full strength (the Sun low), and its radius as a share of the tile width. */
+        const val GLOW_ALPHA = 0.55f
+        const val GLOW_RADIUS = 0.65f
+        /** A warm band along the horizon at full glow, this share of the tile height. */
+        const val HORIZON_BAND_ALPHA = 0.22f
+        const val HORIZON_BAND = 0.35f
+        /** The glow is full with the Sun at or below this elevation, and fades to [GLOW_MIN] by [GLOW_FADE_EL]. */
+        const val GLOW_FULL_EL = 4.0
+        const val GLOW_FADE_EL = 35.0
+        const val GLOW_MIN = 0.3f
+        /** The Sun's halo: radius as a multiple of the dot's, and its alpha at the centre. */
+        const val HALO_RADIUS = 3.2f
+        const val HALO_ALPHA = 0.55f
+        /** The cliffs: black over the sky, and up to this much haze toward the horizon sky with distance. */
+        const val CLIFF_DARKEN = 0.55f
+        const val CLIFF_HAZE_MAX = 0.28f
+        const val CLIFF_HAZE_NEAR_M = 1600.0
+        const val CLIFF_HAZE_FAR_M = 3200.0
+        /** Light along the treetops near the Sun (backlight): alpha, and how far it reaches, degrees of azimuth. */
+        const val RIM_ALPHA = 0.55f
+        const val RIM_REACH_DEG = 14.0
+        const val RIM_EPX = 0.45f
+        /** The water: how dark the far water is, how much sky it reflects nearer, the cliffs' reflection. */
+        const val WATER_FAR_DARKEN = 0.5f
+        const val WATER_NEAR_DARKEN = 0.18f
+        const val REFLECTION_ALPHA = 0.55f
+        /** The glitter path under the Sun: dashes this far apart (epx), this bright at full glow. */
+        const val GLITTER_STEP = 0.9f
+        const val GLITTER_ALPHA = 0.7f
+        /** Faint ripples across the water. */
+        const val RIPPLE_ALPHA = 0.06f
+        /** Text shadow for legibility over the water: alpha and blur in epx. */
+        const val TEXT_SHADOW_ALPHA = 0.45f
+        const val TEXT_SHADOW_BLUR = 1.5f
     }
 
     object Strokes {
@@ -323,8 +362,8 @@ object PalisadesTokens {
         const val TOGGLE_STROKE = 2f
         /** The preview tile's gap above and below. */
         const val PREVIEW_GAP = 12f
-        /** The settings page's preview uses cobalt; on Start the tile takes the launcher's accent. */
-        const val PREVIEW_ACCENT = 0xFF0050EFL
+        /** The settings page's preview and the chosen design's colour: the default green. */
+        const val PREVIEW_ACCENT = 0xFF10893EL
     }
 
     /** The Windows Phone tilt on press (the Commute app's values). */

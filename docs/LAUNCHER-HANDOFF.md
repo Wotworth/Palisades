@@ -14,7 +14,7 @@ The launcher only shows the picture, and (step 2) glides the Sun dot when the pi
 
 Reference pictures (drawn by the app's own renderer, the same code the provider uses), in
 Wotworth/Palisades `docs/reports/PH-1/`: `provider-sizes.png` (medium, wide, large at 3 px per epx on a
-red accent), `glide-frames.png` (the step-2 glide, five frames over 1.5 s).
+red tile colour, to show the picture follows the colour it's given), `glide-frames.png` (the step-2 glide, five frames over 1.5 s).
 
 ## The interface (already built in the app; use exactly these names)
 
@@ -36,7 +36,8 @@ Authority `io.github.wotworth.palisades.tile`.
   - `size`: which tile layout (the drawing differs per size; medium and large are both square).
   - `w`, `h`: the tile's exact pixel size on screen (16–2048). Draw the PNG 1:1, no scaling.
   - `accent`: the colour the tile would have as a normal tile (Chris's accent or the tile's own colour),
-    opaque, e.g. `FF0050EF`. The picture's sky is that colour. If Start's tiles are transparent, pass the
+    opaque, e.g. `FF10893E`. Without it the app uses Windows 10 green `#10893E` (Chris, 11 Dec: green
+    by default, like his solid Start tiles). The picture's sky is that colour. If Start's tiles are transparent, pass the
     accent anyway: this tile is always opaque, like the weather tile.
   - `layer`: `full` (default) is the finished picture with the Sun dot. `back`, `front` and `leaves` are
     for step 2 below.
@@ -57,6 +58,8 @@ Authority `io.github.wotworth.palisades.tile`.
   | `glide_ms` | integer | 1500 |
   | `leaf_drift_epx` | real | 3 |
   | `medium_epx`, `wide_epx`, `large_epx` | real | 114, 232, 232 (the epx widths the drawing assumes) |
+  | `halo_radius` | real | the Sun's halo radius as a multiple of the dot's radius (3.2) |
+  | `halo_alpha` | real | the halo's alpha at its centre (0.55) |
 
 - **Dot track (step 2):** `content://io.github.wotworth.palisades.tile/dot?size=<medium|wide|large>`: rows
   `t` (epoch ms), `x_epx`, `y_epx`, one a minute from `glide_from` to `dot_at` (both ends included), in the
@@ -101,8 +104,10 @@ and `glide_from` is not null, play this once, 1.5 s (`glide_ms`), ease-out cubic
 (`1 − (1 − p)³`):
 
 1. Draw `layer=back` (sky and paths).
-2. Draw the Sun dot: a filled circle, `dot_color`, radius `dot_radius_epx` (`dot_radius_large_epx` on
-   large) × pixels per epx (tile pixel width / `wide_epx` or `medium_epx` or `large_epx`). Its position:
+2. Draw the Sun dot: first its halo, a `RadialGradient` of radius `halo_radius` × r with stops
+   `dot_color` at alpha `halo_alpha` (0), alpha `halo_alpha` × 0.45 (0.35), transparent (1); then a filled
+   circle, `dot_color`, radius r = `dot_radius_epx` (`dot_radius_large_epx` on large) × pixels per epx
+   (tile pixel width / `wide_epx` or `medium_epx` or `large_epx`). Its position:
    `t = glide_from + (dot_at − glide_from) × eased`, then linear interpolation between the two `/dot` rows
    around `t`, in epx, times pixels per epx.
 3. Draw `layer=front` (cliffs, trees, river, markers and text, on a transparent sky).

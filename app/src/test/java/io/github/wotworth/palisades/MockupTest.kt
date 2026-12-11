@@ -207,7 +207,7 @@ class MockupTest {
                         val k = size.width / w
                         fun x(az: Double) = ((az - 170) * sx * k).toFloat()
                         fun y(el: Double) = ((hh - 30 - el * sx * ex) * k).toFloat()
-                        drawRect(Color(0xFF0050EF))
+                        drawRect(Color(PalisadesTokens.Colors.ACCENT.toInt()))
                         for (el in 0..7) drawLine(Color.White.copy(alpha = 0.15f), androidx.compose.ui.geometry.Offset(0f, y(el.toDouble())), androidx.compose.ui.geometry.Offset(size.width, y(el.toDouble())), 1f)
                         for (az in 170..320 step 10) drawLine(Color.White.copy(alpha = 0.25f), androidx.compose.ui.geometry.Offset(x(az.toDouble()), 0f), androidx.compose.ui.geometry.Offset(x(az.toDouble()), size.height), 1f)
                         val p = androidx.compose.ui.graphics.Path().apply {

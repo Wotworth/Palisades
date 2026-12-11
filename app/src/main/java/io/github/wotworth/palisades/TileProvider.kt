@@ -96,6 +96,7 @@ open class TileProvider : ContentProvider() {
                 dotRadius(TileSize.WIDE), dotRadius(TileSize.LARGE), PalisadesTokens.Colors.SUN,
                 PalisadesTokens.Animation.DURATION_MS, PalisadesTokens.Animation.LEAF_DRIFT_EPX,
                 PalisadesTokens.Tile.MEDIUM, PalisadesTokens.Tile.WIDE, PalisadesTokens.Tile.LARGE,
+                PalisadesTokens.Light.HALO_RADIUS, PalisadesTokens.Light.HALO_ALPHA,
             ))
         }
     }
@@ -120,7 +121,7 @@ open class TileProvider : ContentProvider() {
         val STATE_COLUMNS = arrayOf(
             "version", "updated_at", "dot_at", "glide_from", "behind_at", "sunset_at", "time_zone",
             "dot_radius_epx", "dot_radius_large_epx", "dot_color", "glide_ms", "leaf_drift_epx",
-            "medium_epx", "wide_epx", "large_epx",
+            "medium_epx", "wide_epx", "large_epx", "halo_radius", "halo_alpha",
         )
         val DOT_COLUMNS = arrayOf("t", "x_epx", "y_epx")
     }

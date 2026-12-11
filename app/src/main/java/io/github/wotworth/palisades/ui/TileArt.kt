@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -31,6 +32,7 @@ import io.github.wotworth.palisades.PalisadesTokens
 import io.github.wotworth.palisades.PalisadesTokens.Colors as K
 import io.github.wotworth.palisades.PalisadesTokens.Decorations as Dec
 import io.github.wotworth.palisades.PalisadesTokens.Strokes as St
+import io.github.wotworth.palisades.PalisadesTokens.Light as L
 import io.github.wotworth.palisades.R
 import io.github.wotworth.palisades.SeasonLook
 import io.github.wotworth.palisades.SunDay
@@ -163,14 +165,34 @@ fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, me
     // Colours: the accent sky, optionally leaning toward the season (SEA-05).
     val accent = argb(scene.accent)
     val sky = if (look.paletteShift && look.seasonal) mix(accent, argb(season.tint), season.paletteShift) else accent
-    val cliff = mix(sky, Color.Black, K.CLIFF_SHADE)
-    val river = mix(sky, Color.Black, K.RIVER_SHADE)
+    val cliff = mix(sky, Color.Black, L.CLIFF_DARKEN)
     val white = argb(K.TEXT)
     val sunColor = argb(K.SUN)
+    val glowColor = argb(L.GLOW)
+    val skyTop = mix(sky, Color.Black, L.SKY_TOP_DARKEN)
+    val skyLow = mix(sky, Color.White, L.SKY_HORIZON_LIGHTEN)
+
+    // Where the light comes from: the Sun while it's up, otherwise the place it went down.
+    val t = scene.dotTime
+    val up = scene.sunUp(t)
+    val sunVisible = up && scene.live && t.isBefore(day.behindCliffs)
+    val sunPos = day.pos(t)
+    val glowAz = if (sunVisible) sunPos.azimuth else crossAz
+    val glowEl = if (sunVisible) sunPos.elevation else day.skyline(crossAz)
+    val glow = (1f - ((glowEl - L.GLOW_FULL_EL) / (L.GLOW_FADE_EL - L.GLOW_FULL_EL)).toFloat().coerceIn(0f, 1f)).coerceAtLeast(L.GLOW_MIN)
 
     scale(u, u, pivot = Offset.Zero) {
         clipRect(0f, 0f, tile.w, tile.h) {
-            if (back) drawRect(sky, Offset.Zero, Size(tile.w, tile.h))
+            val yw = view.yWater.toFloat()
+            val gx = view.x(glowAz); val gy = view.y(glowEl)
+            if (back) {
+                // The sky: darker overhead, lighter toward the horizon, warm around the Sun.
+                drawRect(Brush.verticalGradient(0f to skyTop, 1f to skyLow, startY = 0f, endY = yw), Offset.Zero, Size(tile.w, yw))
+                drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to glowColor.copy(alpha = L.HORIZON_BAND_ALPHA * glow),
+                    startY = yw - tile.h * L.HORIZON_BAND, endY = yw), Offset(0f, yw - tile.h * L.HORIZON_BAND), Size(tile.w, tile.h * L.HORIZON_BAND))
+                drawRect(Brush.radialGradient(0f to glowColor.copy(alpha = L.GLOW_ALPHA * glow), 0.45f to glowColor.copy(alpha = L.GLOW_ALPHA * glow * 0.3f), 1f to Color.Transparent,
+                    center = Offset(gx, gy), radius = tile.w * L.GLOW_RADIUS), Offset.Zero, Size(tile.w, yw))
+            }
 
             // Path window by direction (GFX-02): from noon, or the last hours, to the centre's crossing.
             val start = pathStart(day, look.direction)
@@ -189,13 +211,8 @@ fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, me
             val above = day.path(start, day.centreCrossing)
             if (back) drawPolyline(above.map { Offset(view.x(it.azimuth), view.y(it.elevation)) }, white.copy(alpha = K.PATH_ALPHA), pathStroke)
 
-            // GFX-04: the Sun while it is up, drawn before the cliffs so it sinks behind them.
-            val t = scene.dotTime
-            val up = scene.sunUp(t)
-            if (layer == Layer.FULL && up && scene.live) {
-                val p = day.pos(t)
-                drawCircle(sunColor, dotRadius(tile), Offset(view.x(p.azimuth), view.y(p.elevation)))
-            }
+            // GFX-04: the Sun while it is up, glowing, drawn before the cliffs so it sinks behind them.
+            if (layer == Layer.FULL && up && scene.live) drawSunDot(Offset(view.x(sunPos.azimuth), view.y(sunPos.elevation)), dotRadius(tile))
             if (layer == Layer.LEAVES) {
                 if (look.seasonal) drawFallingLeaves(view, scene, tile, sky)
                 return@clipRect
@@ -212,12 +229,14 @@ fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, me
                 }
                 lineTo(tile.w, view.yWater.toFloat()); close()
             }
-            // A slight gradient (lighter at the top) and faint vertical seams: the Palisades' columns.
-            val cliffTop = view.y(scene.horizon.angleAt(view.az(tile.w / 2))) - 2f
-            drawPath(skyline, Brush.verticalGradient(0f to tone(cliff, K.CLIFF_TOP_LIGHTEN), 1f to tone(cliff, -K.CLIFF_FOOT_DARKEN), startY = cliffTop, endY = view.yWater.toFloat()))
+            // A backlit silhouette: darker at the foot, hazier where the skyline is farther away.
+            drawPath(skyline, Brush.verticalGradient(0f to cliff, 1f to mix(cliff, Color.Black, 0.25f), startY = yw - (yw - view.y(5.5)), endY = yw))
+            drawCliffHaze(view, scene, tile, skyLow)
             drawCliffSeams(view, scene, tile)
 
             if (look.seasonal) drawCliffSeason(view, scene, tile, sky, leaves = layer == Layer.FULL)
+            // Backlight: the treetops (or the bare ridge) catch the light near the Sun.
+            drawRim(view, scene, tile, look.seasonal, glowAz, glow, glowColor)
 
             // GFX-03: the path's faint continuation below the cliff line, to the flat horizon (official sunset).
             if (look.belowCliffs) {
@@ -235,22 +254,25 @@ fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, me
                 }
             }
 
-            // River.
-            // The water reflects the dark cliffs near the far shore and more sky nearer.
-            drawRect(Brush.verticalGradient(0f to river, 1f to mix(river, sky, K.RIVER_NEAR_SKY), startY = view.yWater.toFloat(), endY = tile.h),
-                Offset(0f, view.yWater.toFloat()), Size(tile.w, tile.h - view.yWater.toFloat()))
+            // The river: dark under the far shore, reflecting the sky nearer; the cliffs mirrored and fading;
+            // faint ripples; a glitter path under the Sun while it shines on the water.
+            val waterFar = mix(skyLow, Color.Black, L.WATER_FAR_DARKEN)
+            val waterNear = mix(mix(skyLow, glowColor, 0.15f * glow), Color.Black, L.WATER_NEAR_DARKEN)
+            drawRect(Brush.verticalGradient(0f to waterFar, 1f to waterNear, startY = yw, endY = tile.h), Offset(0f, yw), Size(tile.w, tile.h - yw))
             val mirror = Path().apply {
-                val yw = view.yWater.toFloat()
                 moveTo(0f, yw)
                 var x = 0f
                 while (x <= tile.w + 0.5f) {
-                    lineTo(x, yw + (yw - view.y(scene.horizon.angleAt(view.az(x)))))
+                    lineTo(x, yw + (yw - view.y(scene.horizon.angleAt(view.az(x)) + PalisadesTokens.Terrain.TREE_LINE_DEG)) * 0.8f)
                     x += 0.5f
                 }
                 lineTo(tile.w, yw); close()
             }
-            drawPath(mirror, cliff.copy(alpha = K.REFLECTION_ALPHA))
-            drawLine(white.copy(alpha = K.WATERLINE_ALPHA), Offset(0f, view.yWater.toFloat()), Offset(tile.w, view.yWater.toFloat()), 0.6f)
+            val mirrorDepth = (yw - view.y(6.5)) * 0.8f
+            drawPath(mirror, Brush.verticalGradient(0f to cliff.copy(alpha = L.REFLECTION_ALPHA), 1f to cliff.copy(alpha = 0f), startY = yw, endY = yw + mirrorDepth))
+            drawRipples(tile, yw, white)
+            if (sunVisible) drawGlitter(tile, yw, gx, glow, glowColor)
+            drawLine(white.copy(alpha = K.WATERLINE_ALPHA), Offset(0f, yw), Offset(tile.w, yw), 0.5f)
             if (look.seasonal) drawRiverSeason(view, scene, tile)
 
             // GFX-03: the crossing point; after the Sun has gone, a set marker (a half Sun on the cliff line).
@@ -265,6 +287,75 @@ fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, me
             // TXT-01: "Behind the Palisades 4:05 · Sunset 4:28", the longest form that fits.
             drawTimes(scene, tile, measurer, white)
         }
+    }
+}
+
+/** GFX-04: the Sun dot with a soft halo (Light.HALO_*); the launcher draws the same while gliding. */
+fun DrawScope.drawSunDot(c: Offset, r: Float) {
+    val sun = argb(K.SUN)
+    drawCircle(Brush.radialGradient(0f to sun.copy(alpha = L.HALO_ALPHA), 0.35f to sun.copy(alpha = L.HALO_ALPHA * 0.45f), 1f to Color.Transparent,
+        center = c, radius = r * L.HALO_RADIUS), r * L.HALO_RADIUS, c)
+    drawCircle(sun, r, c)
+}
+
+/** The haze of distance on the cliffs: columns lean toward the horizon sky the farther away the skyline is. */
+private fun DrawScope.drawCliffHaze(view: View, scene: TileScene, tile: TileSize, skyLow: Color) {
+    val yw = view.yWater.toFloat()
+    var x = 0f
+    while (x < tile.w) {
+        val az = view.az(x + 0.25f)
+        val d = scene.horizon.distanceAt(az)
+        val f = ((d - L.CLIFF_HAZE_NEAR_M) / (L.CLIFF_HAZE_FAR_M - L.CLIFF_HAZE_NEAR_M)).toFloat().coerceIn(0f, 1f) * L.CLIFF_HAZE_MAX
+        if (f > 0.01f) {
+            val top = view.y(scene.horizon.angleAt(az))
+            drawRect(Brush.verticalGradient(0f to skyLow.copy(alpha = f), 1f to skyLow.copy(alpha = f * 0.3f), startY = top, endY = yw),
+                Offset(x, top), Size(0.55f, yw - top))
+        }
+        x += 0.5f
+    }
+}
+
+/** Backlight along the top of the trees (or the ridge), strongest near the Sun's azimuth. */
+private fun DrawScope.drawRim(view: View, scene: TileScene, tile: TileSize, trees: Boolean, glowAz: Double, glow: Float, glowColor: Color) {
+    val h = if (trees) treeHeight(view) * 0.72f else 0f
+    var x = 0f
+    while (x < tile.w) {
+        val az = view.az(x + 0.25f)
+        val a = (L.RIM_ALPHA * glow * kotlin.math.exp(-kotlin.math.abs(az - glowAz) / L.RIM_REACH_DEG)).toFloat()
+        if (a > 0.02f) {
+            val top = view.y(scene.horizon.angleAt(az)) - h * (0.85f + 0.3f * hash01((x * 2).toInt(), 61))
+            drawRect(glowColor.copy(alpha = a), Offset(x, top), Size(0.55f, L.RIM_EPX))
+        }
+        x += 0.5f
+    }
+}
+
+/** Faint horizontal ripples across the water, closer together toward the far shore. */
+private fun DrawScope.drawRipples(tile: TileSize, yw: Float, white: Color) {
+    var y = yw + 1.2f; var k = 0
+    while (y < tile.h) {
+        val x0 = tile.w * hash01(k, 71) * 0.5f
+        val len = tile.w * (0.3f + 0.5f * hash01(k, 72))
+        drawLine(white.copy(alpha = L.RIPPLE_ALPHA * (0.5f + hash01(k, 73))), Offset(x0, y), Offset(x0 + len, y), 0.3f)
+        y += 0.8f + (y - yw) * 0.12f; k++
+    }
+}
+
+/** The glitter path: short bright dashes in a column under the Sun, widening toward the viewer. */
+private fun DrawScope.drawGlitter(tile: TileSize, yw: Float, gx: Float, glow: Float, glowColor: Color) {
+    val bright = mix(glowColor, Color.White, 0.5f)
+    var y = yw + 0.8f; var k = 0
+    while (y < tile.h) {
+        val f = (y - yw) / (tile.h - yw)
+        val spread = 1.2f + 9f * f
+        val n = 1 + (f * 3).toInt()
+        for (j in 0 until n) {
+            val dx = (hash01(k * 5 + j, 81) - 0.5f) * 2f * spread
+            val w = (0.6f + 2.4f * hash01(k * 5 + j, 82)) * (0.6f + f)
+            val a = L.GLITTER_ALPHA * glow * (1f - 0.6f * f) * (0.4f + 0.6f * hash01(k * 5 + j, 83))
+            drawLine(bright.copy(alpha = a), Offset(gx + dx - w / 2, y), Offset(gx + dx + w / 2, y), 0.35f + 0.25f * f)
+        }
+        y += L.GLITTER_STEP * (0.7f + 0.6f * f); k++
     }
 }
 
@@ -441,7 +532,9 @@ private fun DrawScope.drawTimes(scene: TileScene, tile: TileSize, measurer: Text
         "$behind · $sunset",
     )
     // Text is laid out in canvas pixels of this scaled scope: 1 unit = 1 epx, so the font is 12 units.
-    val style = TextStyle(color = white, fontFamily = Selawik, fontSize = with(this) { PalisadesTokens.Tile.TEXT_SIZE.toSp() })
+    // A soft shadow keeps the line legible over the glitter and reflections.
+    val style = TextStyle(color = white, fontFamily = Selawik, fontSize = with(this) { PalisadesTokens.Tile.TEXT_SIZE.toSp() },
+        shadow = Shadow(Color.Black.copy(alpha = L.TEXT_SHADOW_ALPHA), Offset(0f, 0.5f), L.TEXT_SHADOW_BLUR))
     val maxW = tile.w - 2 * PalisadesTokens.Tile.TEXT_X
     val layout = candidates.asSequence().map { measurer.measure(it, style, softWrap = false, maxLines = 1) }
         .firstOrNull { it.size.width <= maxW } ?: measurer.measure(candidates.last(), style, softWrap = false, maxLines = 1)
