@@ -1,5 +1,32 @@
 # Launcher handoff: the Palisades tile
 
+## Current state (11 Dec, launcher v0.9.193)
+
+The launcher's session built a general path for outside-app tiles instead of the interface below, and
+wrote its rules in wp-launcher `docs/external-tiles.md`. The Palisades app now follows those rules
+exactly: nothing more is needed in the launcher for the tile to show.
+
+- The provider (`io.github.wotworth.palisades.tile`) is labelled "Palisades" and carries the action
+  `io.github.wotworth.wplauncher.action.TILE_PROVIDER`.
+- `/info`: title "Palisades", version, updated_at, next_update_at (the next quarter hour while the dot is
+  shown, then just after the Sun goes behind the cliffs, then 00:01), sizes `medium,wide,large`, label 0
+  (the picture carries its own line of times, so the launcher draws no name).
+- `/tile?size=&w=&h=`: the finished picture, exactly w x h, opaque, square corners, on Windows 10 green
+  `#10893E` (the launcher passes no colour). A `small` request gets the medium layout.
+- When the picture changes, the app draws the sizes the launcher has asked for, then bumps `version` and
+  calls `notifyChange(content://io.github.wotworth.palisades.tile)`. It catches up after a reboot, a clock
+  change, a time-zone change and an app update.
+- Only `io.github.wotworth.wplauncher` signed with the launcher's key may read it.
+
+**Not covered by the general path:** the Sun dot's glide (ANI-01) and the tile's own colour. The picture
+simply changes at each quarter hour. If Chris wants the glide later, the interface below is still served
+by the app unchanged (`/state`, `/dot`, `/picture` with layers and `accent`) and can be passed to the
+launcher's session as an addition to its outside-tile path.
+
+---
+
+## Optional later: the glide (the original handoff)
+
 For the wp-launcher Claude Code session. Self-contained: nothing below exists in the launcher yet.
 Suggested name: **Palisades tile**. Additive only: no existing tile, setting or test changes.
 

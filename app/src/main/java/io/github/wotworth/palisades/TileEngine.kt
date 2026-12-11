@@ -50,6 +50,8 @@ class TileEngine(
     private val clock: () -> Instant = { Instant.now() },
 ) {
     private val prefs = context.getSharedPreferences("tile", Context.MODE_PRIVATE)
+    /** Kept apart from the state, which is rewritten whole at each change. */
+    private val sizes = context.getSharedPreferences("sizes", Context.MODE_PRIVATE)
     private val settingsStore = SettingsStore(context)
     private val dir get() = File(context.cacheDir, "tile").apply { mkdirs() }
 
@@ -99,6 +101,8 @@ class TileEngine(
         val now = clock()
         val (state, changed) = state(now)
         if (changed) {
+            // The launcher's rules (wp-launcher docs/external-tiles.md section 3): draw first, then tell it.
+            predraw(state)
             notifyLauncher()
             onChange?.invoke()
         }
@@ -127,6 +131,25 @@ class TileEngine(
         tmp.renameTo(f)
         prune(state.version)
         return f
+    }
+
+    /** The sizes the launcher has asked for (most recent last), so a new state's pictures are ready before it asks. */
+    private fun asked(): List<Triple<TileSize, Int, Int>> = sizes.getString("asked", "")!!.split(';').mapNotNull { e ->
+        val p = e.split(':'); if (p.size != 3) return@mapNotNull null
+        val t = TileSize.entries.firstOrNull { it.label == p[0] } ?: return@mapNotNull null
+        val w = p[1].toIntOrNull() ?: return@mapNotNull null; val h = p[2].toIntOrNull() ?: return@mapNotNull null
+        Triple(t, w, h)
+    }
+
+    @Synchronized
+    fun remember(tile: TileSize, w: Int, h: Int) {
+        val e = Triple(tile, w, h)
+        val list = (asked() - e + e).takeLast(PalisadesTokens.Launcher.REMEMBERED_SIZES)
+        sizes.edit().putString("asked", list.joinToString(";") { "${it.first.label}:${it.second}:${it.third}" }).commit()
+    }
+
+    private fun predraw(state: TileState) {
+        for ((t, w, h) in asked()) runCatching { picture(state, t, w, h, PalisadesTokens.Colors.ACCENT, Layer.FULL) }
     }
 
     /** Old states' pictures go at once; this state's keep the newest [PalisadesTokens.Launcher.CACHE_FILES]. */

@@ -20,6 +20,12 @@ import java.time.Instant
  * PH1-01: the tile's data for wp-launcher (docs/LAUNCHER-HANDOFF.md), the Commute and Clock apps'
  * pattern: read-only, and only for the launcher's packages signed with the launcher's release key.
  *
+ * What wp-launcher uses (its docs/external-tiles.md, 11 Dec):
+ * - `/info`: one row, [INFO_COLUMNS]: title, version, updated_at, next_update_at, sizes, label (0: the
+ *   picture carries its own text line).
+ * - `/tile?size=medium|wide|large&w=<px>&h=<px>`: the finished PNG, in the default green.
+ *
+ * Also offered for a later launcher step (the ANI-01 glide, LAUNCHER-HANDOFF.md):
  * - `/state`: one row, [STATE_COLUMNS].
  * - `/picture?size=medium|wide|large&w=<px>&h=<px>&accent=<AARRGGBB hex>&layer=full|back|front|leaves`: PNG.
  * - `/dot?size=…`: the Sun dot's glide (ANI-01), rows [DOT_COLUMNS], in tile epx; empty without a dot.
@@ -57,6 +63,7 @@ open class TileProvider : ContentProvider() {
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, sort: String?): Cursor? {
         check()
         val cursor = when (uri.path) {
+            "/info" -> infoRow(current())
             "/state" -> stateRow(current())
             "/dot" -> dotRows(current(), size(uri))
             else -> return null
@@ -66,7 +73,18 @@ open class TileProvider : ContentProvider() {
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         check()
-        if (uri.path != "/picture" || mode != "r") throw FileNotFoundException("no such file")
+        if (mode != "r") throw FileNotFoundException("read-only")
+        if (uri.path == "/tile") {
+            // The launcher's request: the finished picture at exactly w x h, cached per state and size.
+            val l = Launcher
+            val w = uri.getQueryParameter("w")?.toIntOrNull()?.takeIf { it in l.PICTURE_MIN_PX..l.PICTURE_MAX_PX } ?: throw FileNotFoundException("w missing")
+            val h = uri.getQueryParameter("h")?.toIntOrNull()?.takeIf { it in l.PICTURE_MIN_PX..l.PICTURE_MAX_PX } ?: throw FileNotFoundException("h missing")
+            val tile = size(uri)
+            engine().remember(tile, w, h)
+            val file = engine().picture(current(), tile, w, h, PalisadesTokens.Colors.ACCENT, Layer.FULL)
+            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        }
+        if (uri.path != "/picture") throw FileNotFoundException("no such file")
         val w = uri.getQueryParameter("w")?.toIntOrNull() ?: throw FileNotFoundException("w missing")
         val h = uri.getQueryParameter("h")?.toIntOrNull() ?: throw FileNotFoundException("h missing")
         val accent = uri.getQueryParameter("accent")?.let { runCatching { java.lang.Long.parseLong(it.removePrefix("#"), 16) }.getOrNull() }
@@ -84,7 +102,19 @@ open class TileProvider : ContentProvider() {
         }
     }
 
-    private fun size(uri: Uri): TileSize = uri.getQueryParameter("size")?.let { s -> TileSize.entries.firstOrNull { it.label == s } } ?: TileSize.WIDE
+    /** The tile layout for `size`; a small tile (not offered) gets the medium layout scaled down. */
+    private fun size(uri: Uri): TileSize = when (val s = uri.getQueryParameter("size")) {
+        "small" -> TileSize.MEDIUM
+        else -> TileSize.entries.firstOrNull { it.label == s } ?: TileSize.WIDE
+    }
+
+    private fun infoRow(s: TileState): Cursor {
+        val day = engine().days(s.date)[0]
+        val next = TileModel.nextUpdate(Instant.ofEpochMilli(s.updatedAt), day, s.settings)  // when this picture next changes
+        return MatrixCursor(INFO_COLUMNS).apply {
+            addRow(arrayOf<Any?>(context!!.getString(R.string.app_name), s.version, s.updatedAt, next.toEpochMilli(), Launcher.SIZES, 0))
+        }
+    }
 
     private fun stateRow(s: TileState): Cursor {
         val (day) = engine().days(s.date)
@@ -110,7 +140,7 @@ open class TileProvider : ContentProvider() {
         return c
     }
 
-    override fun getType(uri: Uri): String? = if (uri.path == "/picture") "image/png" else null
+    override fun getType(uri: Uri): String? = if (uri.path == "/picture" || uri.path == "/tile") "image/png" else null
     override fun insert(uri: Uri, values: ContentValues?): Uri? = throw UnsupportedOperationException("read-only")
     override fun delete(uri: Uri, selection: String?, args: Array<out String>?): Int = throw UnsupportedOperationException("read-only")
     override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<out String>?): Int = throw UnsupportedOperationException("read-only")
@@ -124,5 +154,6 @@ open class TileProvider : ContentProvider() {
             "medium_epx", "wide_epx", "large_epx", "halo_radius", "halo_alpha",
         )
         val DOT_COLUMNS = arrayOf("t", "x_epx", "y_epx")
+        val INFO_COLUMNS = arrayOf("title", "version", "updated_at", "next_update_at", "sizes", "label")
     }
 }

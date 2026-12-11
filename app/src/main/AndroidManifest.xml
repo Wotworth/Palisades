@@ -41,9 +41,25 @@
         </activity>
 
         <!-- PH1-01: read-only tile pictures for wp-launcher (the provider checks the caller). -->
+        <!-- Exactly as wp-launcher's docs/external-tiles.md section 1 asks. -->
         <provider
             android:name=".TileProvider"
             android:authorities="io.github.wotworth.palisades.tile"
-            android:exported="true" />
+            android:exported="true"
+            android:label="Palisades">
+            <intent-filter>
+                <action android:name="io.github.wotworth.wplauncher.action.TILE_PROVIDER" />
+            </intent-filter>
+        </provider>
+
+        <!-- The launcher's rules, section 4: catch up after a reboot and clock or time-zone changes. -->
+        <receiver android:name=".TimeReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

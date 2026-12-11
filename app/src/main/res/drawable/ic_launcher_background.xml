@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cobalt, the W10M accent the mockups use. -->
+<!-- Windows 10 green, the default tile colour (GFX-07, Chris 11 Dec). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#FF0050EF" />
+    <solid android:color="#FF10893E" />
 </shape>

@@ -12,20 +12,24 @@ trees, 0.5° tree line, gentle animation).
 - 11 Dec: forest redrawn (snow on the trees, pink and light green spring tips, full green, fall colours;
   cliffs, river, ice and leaves less cartoonish), trees at true height (Chris's choice); then lighting and
   depth beyond flat Metro (sky glow, glowing Sun, hazy backlit cliffs, glittering water) and green by default.
-- 35 unit and screenshot tests pass in the session; release build (shrunk) builds. Report: docs/reports/PH-1.md.
+- 11 Dec: follows the launcher's outside-tile rules (wp-launcher v0.9.193, docs/external-tiles.md): `/info`,
+  `/tile` at the exact size, pictures drawn before each change notice, catch-up after reboot or clock and
+  time-zone changes. The launcher has no glide (ANI-01) and passes no colour: the tile is green and the dot
+  jumps. The glide interface stays served for later.
+- 38 unit and screenshot tests pass in the session; release build (shrunk) builds. Report: docs/reports/PH-1.md.
 
 ## Next
 
 1. Chris creates the private repo Wotworth/Palisades; push main; CI runs.
 2. Chris adds the five signing secrets (README, "Signing key"); CI publishes the release.
-3. Chris gives docs/LAUNCHER-HANDOFF.md to the launcher's session; then tests on the phone.
+3. Chris installs it next to launcher v0.9.193 and runs the PH-1 report's phone steps.
 
 ## Open questions
 
-- None for PH-1. The decisions made without asking are in DECISIONS.md (PH1-01 to PH1-04, ANI-01).
+- ANI-01 glide: ask the launcher's session to add it later, or drop it (asked 11 Dec).
 
 ## Known issues
 
-- Nothing has run on a phone. The tile shows only once the launcher's side is built.
-- Android may delay a quarter-hour update while the phone sleeps; the launcher's `refresh` call when Start
-  opens catches up.
+- Nothing has run on a phone.
+- Android may delay a quarter-hour update while the phone sleeps; the launcher rereads when Start is shown
+  after the announced next-update time.

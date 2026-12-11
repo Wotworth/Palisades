@@ -89,10 +89,58 @@ class TileProviderTest {
         provider().query(Uri.parse("$base/dot?size=large"), null, null, null, null)!!.use { assertEquals(0, it.count) }
     }
 
+    /** wp-launcher docs/external-tiles.md section 2: the info row. */
+    @Test fun infoRow() {
+        provider().query(Uri.parse("$base/info"), null, null, null, null)!!.use { c ->
+            assertEquals(listOf("title", "version", "updated_at", "next_update_at", "sizes", "label"), c.columnNames.toList())
+            assertEquals(1, c.count); c.moveToFirst()
+            assertEquals("Palisades", c.getString(0))
+            assertEquals(engine.state(now).first.version, c.getLong(1))
+            assertEquals(now.toEpochMilli(), c.getLong(2))
+            // 3:07 PM: the next quarter hour.
+            assertEquals(LocalDateTime.of(2026, 12, 11, 15, 15), Instant.ofEpochMilli(c.getLong(3)).atZone(TileModel.zone).toLocalDateTime())
+            assertEquals("medium,wide,large", c.getString(4))
+            assertEquals(0, c.getInt(5))
+        }
+    }
+
+    /** Section 2: exactly w x h, opaque, for every size the launcher may ask for. */
+    @Test fun tileAtExactSize() {
+        for ((size, w, h) in listOf(Triple("small", 100, 100), Triple("medium", 210, 210), Triple("wide", 437, 210), Triple("large", 437, 437))) {
+            provider().openFile(Uri.parse("$base/tile?size=$size&w=$w&h=$h"), "r").use { fd ->
+                val b = BitmapFactory.decodeFileDescriptor(fd.fileDescriptor)
+                assertNotNull(size, b); assertEquals(size, w, b.width); assertEquals(size, h, b.height)
+                for ((x, y) in listOf(0 to 0, w - 1 to 0, 0 to h - 1, w - 1 to h - 1)) assertEquals("$size corner", 255, b.getPixel(x, y) ushr 24)
+            }
+        }
+        expectMissing { provider().openFile(Uri.parse("$base/tile?size=wide&w=8&h=8"), "r") }
+        expectMissing { provider().openFile(Uri.parse("$base/tile?size=wide&w=4000&h=210"), "r") }
+    }
+
+    /** Section 3: a new picture is drawn for the asked size before the launcher is told. */
+    @Test fun redrawThenNotify() {
+        val p = provider()
+        p.openFile(Uri.parse("$base/tile?size=wide&w=437&h=210"), "r").close()
+        engine.update()
+        val c: Context = ApplicationProvider.getApplicationContext()
+        val resolver = org.robolectric.Shadows.shadowOf(c.contentResolver)
+        resolver.notifiedUris.clear()
+        now = now.plusSeconds(15 * 60)
+        val v = engine.update().version
+        assertEquals(Uri.parse(base), resolver.notifiedUris.single().uri)
+        val dir = java.io.File(c.cacheDir, "tile")
+        assertTrue("wide picture drawn ahead: v=$v " + dir.list()!!.toList(), dir.listFiles()!!.any { it.name.startsWith("v$v-wide-437x210-") })
+        resolver.notifiedUris.clear()
+        engine.update()                                   // nothing changed: no notice
+        assertEquals(0, resolver.notifiedUris.size)
+    }
+
     @Test fun othersAreRefused() {
         val p = provider().apply { who = "com.example.other" }
         expectRefusal { p.query(Uri.parse("$base/state"), null, null, null, null) }
         expectRefusal { p.openFile(Uri.parse("$base/picture?w=10&h=10"), "r") }
+        expectRefusal { p.query(Uri.parse("$base/info"), null, null, null, null) }
+        expectRefusal { p.openFile(Uri.parse("$base/tile?size=wide&w=437&h=210"), "r") }
         val unsigned = provider().apply { signed = false }
         expectRefusal { unsigned.query(Uri.parse("$base/state"), null, null, null, null) }
         expectRefusal { unsigned.call("refresh", null, null) }
@@ -101,6 +149,10 @@ class TileProviderTest {
     @Test fun readOnly() {
         val p = provider()
         runCatching { p.delete(Uri.parse("$base/state"), null, null) }.onSuccess { fail("delete allowed") }
+    }
+
+    private fun expectMissing(block: () -> Unit) {
+        try { block(); fail("not refused") } catch (_: java.io.FileNotFoundException) {}
     }
 
     private fun expectRefusal(block: () -> Unit) {

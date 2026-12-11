@@ -34,6 +34,16 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     }
 }
 
+/**
+ * The launcher's rules (section 4): catch up after a reboot and when the clock or time zone changes.
+ * (The day and times are the viewpoint's, New York; a changed clock still moves "now".)
+ */
+class TimeReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: android.content.Intent) {
+        runCatching { context.engine.update() }
+    }
+}
+
 class PalisadesApp : Application() {
     val engine: TileEngine by lazy { TileEngine(this) }
 

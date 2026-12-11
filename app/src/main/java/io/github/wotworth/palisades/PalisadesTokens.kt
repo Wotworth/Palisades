@@ -334,6 +334,11 @@ object PalisadesTokens {
         /** Picture sizes the provider accepts, pixels. */
         const val PICTURE_MIN_PX = 16
         const val PICTURE_MAX_PX = 2048
+        /** wp-launcher's outside-tile action (its docs/external-tiles.md), and the tile's sizes there. */
+        const val TILE_PROVIDER_ACTION = "io.github.wotworth.wplauncher.action.TILE_PROVIDER"
+        const val SIZES = "medium,wide,large"
+        /** Tile sizes the launcher has asked for, drawn ahead when the picture changes. */
+        const val REMEMBERED_SIZES = 6
         /** Pictures kept in the cache (several sizes, accents and layers), oldest removed first. */
         const val CACHE_FILES = 24
     }
