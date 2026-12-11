@@ -1,0 +1,209 @@
+package io.github.wotworth.palisades
+
+/**
+ * Every tunable value in one place (REQ section 0). Nothing else may hard-code the viewpoint, the
+ * season dates, colours or layout numbers.
+ */
+object PalisadesTokens {
+
+    // ---- Viewpoint (VPT) ---------------------------------------------------------------------------
+
+    /**
+     * VPT-01: the one place the viewpoint lives. Hastings-on-Hudson waterfront. If it changes, rerun
+     * tools/horizon/make_horizon.py with the same values so assets/horizon.csv matches.
+     */
+    object Viewpoint {
+        const val LAT = 40.995
+        const val LON = -73.886
+        /** Eye height above the river surface, metres (the horizon script's --eye). */
+        const val EYE_M = 2.0
+        const val ZONE = "America/New_York"
+        const val HORIZON_ASSET = "horizon.csv"
+    }
+
+    // ---- Sun (SUN) ---------------------------------------------------------------------------------
+
+    object Sun {
+        /** SUN-02: the path is sampled every minute. */
+        const val STEP_MIN = 1L
+        /** The Sun's mean semi-diameter at 1 AU, degrees (scaled by the actual distance). */
+        const val SEMI_DIAMETER_AU_DEG = 0.266563
+        /** Root finding for sunset / behind-the-cliffs times, seconds. */
+        const val ROOT_TOLERANCE_S = 1.0
+    }
+
+    // ---- Tile geometry (TIL), in epx: 1 epx = window width / 360 (wp-launcher design-values.md) -----
+
+    object Tile {
+        const val EPX_PER_WIDTH = 360f
+        const val MEDIUM = 114f
+        const val WIDE = 232f
+        const val LARGE = 232f
+        /** The launcher's label: Regular 12 epx, x = 8, baseline 8 epx above the bottom. */
+        const val TEXT_SIZE = 12f
+        const val TEXT_X = 8f
+        const val TEXT_BASELINE_FROM_BOTTOM = 8f
+        /** The river band under the waterline, which holds the text line. */
+        const val RIVER_BAND = 24f
+        const val RIVER_BAND_LARGE = 30f
+    }
+
+    /**
+     * DIR-A / DIR-C: one fixed window for the whole year, so the arc's growth and shrinkage shows.
+     * Equal angular scale on both axes: the scale is the tile width over the azimuth span.
+     */
+    object FullAfternoon {
+        const val AZ_FROM = 172.0
+        const val AZ_TO = 312.0
+        /**
+         * The waterline sits as high as lets the year's highest Sun (72.5 deg in June) fit with this
+         * margin, so medium and large tiles don't waste sky; the wide tile can't fit it and cuts the top.
+         */
+        const val EL_MAX = 73.5
+        const val TOP_MARGIN = 6f
+    }
+
+    /**
+     * DIR-B: zoomed on the last part of the day. The window follows today's crossing point
+     * (CROSSING_X across the tile) and spans AZ_SPAN degrees, equal scale; the path starts HOURS
+     * before the Sun goes behind the cliffs and is cut where it leaves the window.
+     */
+    object LastHours {
+        const val HOURS = 3.0
+        const val AZ_SPAN_MEDIUM = 22.0
+        const val AZ_SPAN_WIDE = 36.0
+        const val AZ_SPAN_LARGE = 32.0
+        const val CROSSING_X = 0.70
+    }
+
+    /**
+     * DIR-D: the whole run of the cliffs where the Sun goes behind them through the year, in one fixed
+     * window, so the crossing point walks along the cliff line between the solstice marks like a
+     * calendar. The vertical scale is deliberately VERTICAL_EXAGGERATION x the horizontal one so the
+     * cliffs read; the arc is steeper than seen.
+     */
+    object HorizonCalendar {
+        const val AZ_FROM = 226.0
+        const val AZ_TO = 314.0
+        const val VERTICAL_EXAGGERATION = 2.0
+        const val HOURS = 3.0
+        /** Tick marks on the cliff line: the solstices and equinoxes' crossing points. */
+        const val TICK_LENGTH = 4f
+    }
+
+    // ---- Colours (VIS) ---------------------------------------------------------------------------
+
+    object Colors {
+        /** Mockups only: the launcher draws the tile in Chris's accent. W10M cobalt, as in Commute's preview. */
+        const val ACCENT = 0xFF0050EFL
+        const val TEXT = 0xFFFFFFFFL
+        /** Cliff face: black over the sky colour. */
+        const val CLIFF_SHADE = 0.42f
+        /** River: black over the sky colour. */
+        const val RIVER_SHADE = 0.26f
+        /** The waterline under the cliffs: white. */
+        const val WATERLINE_ALPHA = 0.18f
+        const val PATH_ALPHA = 0.92f
+        const val PATH_BELOW_ALPHA = 0.32f
+        const val REFERENCE_ALPHA = 0.30f
+        const val SUN = 0xFFFFF3C4L
+        /** The cliffs' reflection in the river: the cliff colour at this alpha, mirrored at the waterline. */
+        const val REFLECTION_ALPHA = 0.45f
+    }
+
+    object Strokes {
+        const val PATH = 1.6f
+        const val PATH_LARGE = 2.0f
+        const val REFERENCE = 1.0f
+        const val DASH_ON = 2.5f
+        const val DASH_OFF = 2.5f
+        const val SUN_RADIUS = 3.6f
+        const val SUN_RADIUS_LARGE = 4.6f
+        const val MARKER_RADIUS = 2.4f
+        const val MARKER_STROKE = 1.2f
+    }
+
+    // ---- Seasons (SEA) ---------------------------------------------------------------------------
+
+    /**
+     * SEA-02: the one table of stage dates (lower Hudson Valley). Each channel is a list of
+     * (month, day, value 0..1) keyframes; values blend linearly by day of year and wrap at New Year.
+     * Chris tunes these later.
+     */
+    object Stages {
+        /** How much canopy the cliff-top trees carry (0 bare, 1 full). Leaf-out late April to mid May; leaf drop to mid November. */
+        val CANOPY = listOf(
+            Triple(4, 20, 0.0), Triple(5, 15, 1.0), Triple(10, 28, 1.0), Triple(11, 15, 0.0),
+        )
+        /** Green from pale spring green (0) to deep summer green (1). */
+        val GREEN_DEPTH = listOf(
+            Triple(4, 25, 0.0), Triple(6, 5, 1.0), Triple(9, 30, 1.0), Triple(10, 1, 1.0),
+        )
+        /** Fall colour (0 green, 1 peak): turning from late September, peak around late October. */
+        val FALL_COLOR = listOf(
+            Triple(9, 20, 0.0), Triple(10, 24, 1.0), Triple(11, 20, 1.0), Triple(12, 1, 0.0),
+        )
+        /** A few falling leaves around peak colour and leaf drop. */
+        val FALLING_LEAVES = listOf(
+            Triple(10, 5, 0.0), Triple(10, 25, 1.0), Triple(11, 12, 1.0), Triple(11, 22, 0.0),
+        )
+        /** Occasional snow on the ledges, deepest in January and February. */
+        val SNOW = listOf(
+            Triple(12, 1, 0.0), Triple(1, 5, 1.0), Triple(2, 25, 1.0), Triple(3, 25, 0.0),
+        )
+        /** Ice floes on the river, midwinter only. */
+        val ICE = listOf(
+            Triple(12, 20, 0.0), Triple(1, 20, 1.0), Triple(2, 20, 1.0), Triple(3, 15, 0.0),
+        )
+
+        /**
+         * SEA-05 (directions B and D): the sky colour leans toward a tint by this amount: cooler in
+         * winter, a touch fresh in spring, none in high summer, warmer in fall. Keyframes of
+         * (month, day, tint, amount); tint and amount both blend by day of year.
+         */
+        val PALETTE_SHIFT = listOf(
+            PaletteKey(1, 15, SeasonColors.WINTER_TINT, 0.16), PaletteKey(3, 20, SeasonColors.WINTER_TINT, 0.06),
+            PaletteKey(5, 10, SeasonColors.SPRING_TINT, 0.08), PaletteKey(7, 15, SeasonColors.SPRING_TINT, 0.0),
+            PaletteKey(9, 10, SeasonColors.FALL_TINT, 0.04), PaletteKey(10, 25, SeasonColors.FALL_TINT, 0.16),
+            PaletteKey(11, 25, SeasonColors.FALL_TINT, 0.08), PaletteKey(12, 20, SeasonColors.WINTER_TINT, 0.14),
+        )
+    }
+
+    data class PaletteKey(val month: Int, val day: Int, val tint: Long, val amount: Double)
+
+    object SeasonColors {
+        const val BARE_TREE = 0xFF8E8A86L
+        const val SPRING_GREEN = 0xFFB9E07AL
+        const val SUMMER_GREEN = 0xFF2E6B2EL
+        /** Fall canopy, picked per tree in turn (the weather app's maple-leaf colours). */
+        val FALL = longArrayOf(0xFFE8752AL, 0xFFB71C1CL, 0xFFFFC24DL, 0xFFF2C14EL, 0xFF8E1B1BL, 0xFFFF9A3DL)
+        const val SNOW = 0xFFF4F7FBL
+        const val ICE = 0xFFE6F0F8L
+        /** SEA-05 tints the sky leans toward. */
+        const val WINTER_TINT = 0xFF7F9CB8L
+        const val SPRING_TINT = 0xFF5FB07AL
+        const val FALL_TINT = 0xFFC8742EL
+    }
+
+    object Decorations {
+        /** Tree spacing along the cliff top and size, in degrees of azimuth/elevation, clamped in epx. */
+        const val TREE_SPACING_DEG = 0.9
+        const val TREE_HEIGHT_DEG = 0.75
+        const val TREE_MIN_EPX = 1.6f
+        const val TREE_MAX_EPX = 4.6f
+        const val TREE_SPACING_MIN_EPX = 2.6f
+        /** Snow on ledges near the cliff top: streaks per 10 degrees at full snow, at this share of the cliff height. */
+        const val SNOW_STREAKS_PER_10DEG = 1.2
+        const val SNOW_LEDGE_FROM = 0.55
+        const val SNOW_LEDGE_TO = 0.85
+        /** A thin line of snow along the cliff top at full snow, alpha. */
+        const val SNOW_TOP_ALPHA = 0.55f
+        /** Ice floes on the river at full ice, per 100 epx of tile width. */
+        const val ICE_FLOES_PER_100EPX = 7
+        /** Falling leaves at full: at most this many on the tile. */
+        const val FALLING_LEAVES_MAX = 4
+        const val LEAF_EPX = 4.2f
+        /** Seed for the fixed scatter of snow, floes and leaves (the scene is the same each day). */
+        const val SEED = 1883L
+    }
+}
