@@ -72,7 +72,7 @@ data class Look(
             Direction.A -> Look(d, belowCliffs = true, solsticePaths = false, paletteShift = false)
             Direction.B -> Look(d, belowCliffs = false, solsticePaths = false, paletteShift = true)
             Direction.C -> Look(d, belowCliffs = true, solsticePaths = true, paletteShift = false)
-            Direction.D -> Look(d, belowCliffs = false, solsticePaths = false, paletteShift = true)
+            Direction.D -> Look(d, belowCliffs = false, solsticePaths = true, paletteShift = true)
         }
     }
 }
@@ -178,9 +178,8 @@ fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, me
 
             // Path window by direction (GFX-02): from noon, or the last hours, to the centre's crossing.
             val start = when (look.direction) {
-                Direction.A, Direction.C -> day.solarNoon
+                Direction.A, Direction.C, Direction.D -> day.solarNoon
                 Direction.B -> day.behindCliffs.minusSeconds((PalisadesTokens.LastHours.HOURS * 3600).toLong())
-                Direction.D -> day.behindCliffs.minusSeconds((PalisadesTokens.HorizonCalendar.HOURS * 3600).toLong())
             }
             val pathStroke = if (tile == TileSize.LARGE) St.PATH_LARGE else St.PATH
 

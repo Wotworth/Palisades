@@ -1,6 +1,6 @@
 # Status
 
-**Phase:** PH-0 (mockups) done in the session, waiting for Chris to pick a direction. No app yet.
+**Phase:** PH-0 (mockups). Chris picked direction d with the solstice paths (11 Dec); waiting for him to approve it for PH-1. Not pushed yet: the Wotworth/Palisades repo has to be created by Chris (the session may not create repos).
 
 ## Done
 
@@ -11,11 +11,11 @@
 
 ## Next
 
-- Chris picks a direction (and path ending, palette shift, Q1, Q2). Then PH-1 (section 8).
+- Chris approves d as revised (mockups/d-overview.png, d-year.png), answers Q1 and Q2, creates the repo. Then PH-1 (section 8).
 
 ## Open questions
 
-- Pick: direction a, b, c or d; path stops at the cliffs or continues faintly; palette shift or not.
+- Answered 11 Dec: direction d, solstice paths on, path stops at the cliffs, summer arc runs off the top, d-sized touches. Palette shift: d has it (not asked separately).
 - Q1 tree-line allowance (default no). Q2 one-time animation (default none).
 
 ## Known issues

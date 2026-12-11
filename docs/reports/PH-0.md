@@ -12,7 +12,7 @@ JVM at the S25's density, 1 epx = 3 px).
 | a | Full afternoon | One fixed view from due south to the northwest all year; the whole arc from solar noon down to the cliffs, so its height and length change with the season. Cliffs are a thin strip. Path continues faintly to the flat horizon. No palette shift. | [a-overview](../../mockups/a-overview.png) | [a-year](../../mockups/a-year.png) |
 | b | Last hours | Zoomed on the last ~3 hours, following today's crossing point, so the cliffs and seasonal touches are large; the slope of the descent shows the season. Path stops at the cliffs. Seasonal palette shift. | [b-overview](../../mockups/b-overview.png) | [b-year](../../mockups/b-year.png) |
 | c | Seasonal | a plus faint dashed June and December paths, so today's arc reads against the year's range. No palette shift. | [c-overview](../../mockups/c-overview.png) | [c-year](../../mockups/c-year.png) |
-| d | Horizon calendar (my idea) | One fixed view of the whole stretch of cliffs where the Sun goes down through the year; the crossing point walks along the cliff line between small marks for December, the equinoxes and June, like a calendar. Heights drawn x2 (says so) so the cliffs read. Path stops at the cliffs. Seasonal palette shift. | [d-overview](../../mockups/d-overview.png) | [d-year](../../mockups/d-year.png) |
+| d | Horizon calendar (my idea; Chris's pick) | One fixed view, 200–314°, of the whole stretch of cliffs where the Sun goes down through the year, with the June and December paths; the crossing point walks along the cliff line between small marks for December, the equinoxes and June, like a calendar. Heights drawn x2 (says so) so the cliffs read. Path stops at the cliffs. Seasonal palette shift. | [d-overview](../../mockups/d-overview.png) | [d-year](../../mockups/d-year.png) |
 
 Also: [path-endings.png](../../mockups/path-endings.png) (stop at the cliffs vs continue faintly, a and b
 side by side) and [horizon-profile.png](../../mockups/horizon-profile.png) (the terrain horizon itself).
@@ -91,6 +91,9 @@ ledges near the top; ice floes on the river; and in fall a few of the Weather ap
 leaf path). Every channel blends by day of year from one table (`PalisadesTokens.Stages`), never
 switched on a date. No animation was made (SEA-03 allows a one-time one; Q2).
 
-## Questions for Chris
+## Chris's pick (11 Dec)
 
-See the chat message.
+Direction **d** with the June and December reference paths, the path stopping at the cliffs. d's frame
+now starts at 200° instead of 226°, so December's whole afternoon fits, and today's arc starts at solar
+noon like the reference paths. [d-overview](../../mockups/d-overview.png),
+[d-year](../../mockups/d-year.png). See also [how-to-read.png](../../mockups/how-to-read.png).

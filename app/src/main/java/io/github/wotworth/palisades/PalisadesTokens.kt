@@ -77,16 +77,16 @@ object PalisadesTokens {
     }
 
     /**
-     * DIR-D: the whole run of the cliffs where the Sun goes behind them through the year, in one fixed
+     * DIR-D (Chris's pick, 11 Dec, with the solstice paths): the whole run of the cliffs where the Sun
+     * goes behind them through the year, from far enough south that December's afternoon fits, in one fixed
      * window, so the crossing point walks along the cliff line between the solstice marks like a
      * calendar. The vertical scale is deliberately VERTICAL_EXAGGERATION x the horizontal one so the
      * cliffs read; the arc is steeper than seen.
      */
     object HorizonCalendar {
-        const val AZ_FROM = 226.0
+        const val AZ_FROM = 200.0
         const val AZ_TO = 314.0
         const val VERTICAL_EXAGGERATION = 2.0
-        const val HOURS = 3.0
         /** Tick marks on the cliff line: the solstices and equinoxes' crossing points. */
         const val TICK_LENGTH = 4f
     }
