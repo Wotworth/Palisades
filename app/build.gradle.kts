@@ -4,21 +4,53 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
-// PH-0 (mockups only): the drawing and astronomy code, exercised by unit and screenshot tests.
-// The app itself (provider, settings, updates) is Phase 1.
+// versionName is 0.<phase>.<run>; versionCode is the build workflow's run number.
+val phase = 1
+val buildNumber = (System.getenv("VERSION_CODE") ?: "1").toInt()
+
+// Release signing comes only from the CI secrets; without them the release APK is left unsigned.
+val releaseKeyFile: String? = System.getenv("KEYSTORE_FILE")
+val releaseKeyPassword: String? = System.getenv("KEYSTORE_PASSWORD")
+val releaseKeyAlias: String? = System.getenv("KEY_ALIAS")
+
 android {
     namespace = "io.github.wotworth.palisades"
     compileSdk = 37
 
     defaultConfig {
+        // The launcher's prefix (io.github.wotworth) plus ".palisades". Never change it: the launcher looks for it.
         applicationId = "io.github.wotworth.palisades"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.0.1"
+        versionCode = buildNumber
+        versionName = "0.$phase.$buildNumber"
     }
 
-    buildFeatures { compose = true }
+    signingConfigs {
+        if (releaseKeyFile != null && releaseKeyPassword != null && releaseKeyAlias != null) {
+            create("upload") {
+                storeFile = file(releaseKeyFile)
+                storePassword = releaseKeyPassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+                storeType = "pkcs12"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("upload")
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -52,6 +84,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
+    implementation(libs.work.runtime)
 
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.junit)
@@ -63,5 +96,6 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.junit.rule)
     testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.work.testing)
     debugImplementation(libs.compose.ui.test.manifest)
 }

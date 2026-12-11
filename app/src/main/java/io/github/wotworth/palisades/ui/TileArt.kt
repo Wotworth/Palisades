@@ -90,6 +90,8 @@ class TileScene(
     /** ANI-01: the time of the previous refresh, and how far (0..1) the refresh animation has run. */
     val animFrom: Instant? = null,
     val progress: Float = 1f,
+    /** PH1-04: live updates. Off, the tile shows the day's path and crossing without a Sun dot. */
+    val live: Boolean = true,
 ) {
     /** Ease-out (cubic): quick start, gentle stop. */
     val eased: Float get() = 1f - (1f - progress.coerceIn(0f, 1f)).let { it * it * it }
@@ -97,7 +99,20 @@ class TileScene(
     val dotTime: Instant get() = animFrom?.let { Instant.ofEpochMilli(it.toEpochMilli() + ((now.toEpochMilli() - it.toEpochMilli()) * eased).toLong()) } ?: now
     val season: SeasonLook = SeasonLook.of(day.date)
     val zone: ZoneId = day.zone
+    /** GFX-04: the Sun is drawn (and the crossing is a ring, not a set marker) at [t]. */
+    fun sunUp(t: Instant): Boolean = !live || (t.isAfter(day.solarNoon.minusSeconds(6 * 3600)) && t.isBefore(day.behindCliffs))
 }
+
+/**
+ * PH1-01, ANI-01: the parts of the picture, so the launcher can glide the Sun dot between them.
+ * [BACK] is the sky and paths; [FRONT] is everything in front of the Sun (cliffs, trees, river,
+ * markers and text) on a transparent sky, without the falling leaves; [LEAVES] is only the falling
+ * leaves. [FULL] is all of it with the dot, as one picture.
+ */
+enum class Layer { FULL, BACK, FRONT, LEAVES }
+
+/** One point of the Sun dot's glide, in tile epx: the launcher draws the dot at (x, y) at time [t]. */
+data class DotPoint(val t: Instant, val x: Float, val y: Float)
 
 private val Selawik: FontFamily by lazy { FontFamily(Font(R.font.selawik_regular)) }
 
@@ -111,7 +126,7 @@ fun PalisadesTile(scene: TileScene, look: Look, size: TileSize, dpPerEpx: Float,
 }
 
 /** Maps (azimuth, elevation) to tile epx: x grows to the north (right), y down; [yWater] is elevation 0. */
-private class View(val azFrom: Double, val sx: Double, val sy: Double, val yWater: Double) {
+internal class View(val azFrom: Double, val sx: Double, val sy: Double, val yWater: Double) {
     fun x(az: Double) = ((az - azFrom) * sx).toFloat()
     fun y(el: Double) = (yWater - el * sy).toFloat()
     fun az(x: Float) = azFrom + x / sx
@@ -144,32 +159,15 @@ private val MAPLE_LEAF: Path by lazy {
  * GFX-01..GFX-07, SEA-01..SEA-05: draws the tile. All sizes are in epx and scaled by the pixels per epx
  * of this canvas, so the same code draws the launcher's tile at any screen size.
  */
-fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, measurer: TextMeasurer) {
+fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, measurer: TextMeasurer, layer: Layer = Layer.FULL) {
     val u = size.width / tile.w
     val day = scene.day
     val season = scene.season
-    val band = if (tile == TileSize.LARGE) PalisadesTokens.Tile.RIVER_BAND_LARGE else PalisadesTokens.Tile.RIVER_BAND
-    val yWater = (tile.h - band).toDouble()
     val crossAz = day.pos(day.centreCrossing).azimuth
+    val back = layer == Layer.FULL || layer == Layer.BACK
+    val front = layer == Layer.FULL || layer == Layer.FRONT
 
-    val view = when (look.direction) {
-        Direction.A, Direction.C -> {
-            val w = PalisadesTokens.FullAfternoon
-            val s = tile.w / (w.AZ_TO - w.AZ_FROM)
-            View(w.AZ_FROM, s, s, min(yWater, w.TOP_MARGIN + w.EL_MAX * s))
-        }
-        Direction.B -> {
-            val l = PalisadesTokens.LastHours
-            val span = when (tile) { TileSize.MEDIUM -> l.AZ_SPAN_MEDIUM; TileSize.WIDE -> l.AZ_SPAN_WIDE; TileSize.LARGE -> l.AZ_SPAN_LARGE }
-            val s = tile.w / span
-            View(crossAz - l.CROSSING_X * span, s, s, yWater)
-        }
-        Direction.D -> {
-            val c = PalisadesTokens.HorizonCalendar
-            val s = tile.w / (c.AZ_TO - c.AZ_FROM)
-            View(c.AZ_FROM, s, s * c.VERTICAL_EXAGGERATION, yWater)
-        }
-    }
+    val view = viewFor(scene, look, tile)
 
     // Colours: the accent sky, optionally leaning toward the season (SEA-05).
     val accent = argb(scene.accent)
@@ -181,17 +179,14 @@ fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, me
 
     scale(u, u, pivot = Offset.Zero) {
         clipRect(0f, 0f, tile.w, tile.h) {
-            drawRect(sky, Offset.Zero, Size(tile.w, tile.h))
+            if (back) drawRect(sky, Offset.Zero, Size(tile.w, tile.h))
 
             // Path window by direction (GFX-02): from noon, or the last hours, to the centre's crossing.
-            val start = when (look.direction) {
-                Direction.A, Direction.C, Direction.D -> day.solarNoon
-                Direction.B -> day.behindCliffs.minusSeconds((PalisadesTokens.LastHours.HOURS * 3600).toLong())
-            }
+            val start = pathStart(day, look.direction)
             val pathStroke = if (tile == TileSize.LARGE) St.PATH_LARGE else St.PATH
 
             // GFX-05: faint solstice reference paths, under today's.
-            if (look.solsticePaths) {
+            if (back && look.solsticePaths) {
                 for (ref in listOf(scene.june, scene.december)) {
                     val pts = ref.path(ref.solarNoon, ref.centreCrossing)
                     drawPolyline(pts.map { Offset(view.x(it.azimuth), view.y(it.elevation)) }, white.copy(alpha = K.REFERENCE_ALPHA), St.REFERENCE,
@@ -201,16 +196,20 @@ fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, me
 
             // GFX-02: today's path above the cliffs.
             val above = day.path(start, day.centreCrossing)
-            drawPolyline(above.map { Offset(view.x(it.azimuth), view.y(it.elevation)) }, white.copy(alpha = K.PATH_ALPHA), pathStroke)
+            if (back) drawPolyline(above.map { Offset(view.x(it.azimuth), view.y(it.elevation)) }, white.copy(alpha = K.PATH_ALPHA), pathStroke)
 
             // GFX-04: the Sun while it is up, drawn before the cliffs so it sinks behind them.
             val t = scene.dotTime
-            val up = t.isAfter(day.solarNoon.minusSeconds(6 * 3600)) && t.isBefore(day.behindCliffs)
-            if (up) {
+            val up = scene.sunUp(t)
+            if (layer == Layer.FULL && up && scene.live) {
                 val p = day.pos(t)
-                val r = if (tile == TileSize.LARGE) St.SUN_RADIUS_LARGE else St.SUN_RADIUS
-                drawCircle(sunColor, r, Offset(view.x(p.azimuth), view.y(p.elevation)))
+                drawCircle(sunColor, dotRadius(tile), Offset(view.x(p.azimuth), view.y(p.elevation)))
             }
+            if (layer == Layer.LEAVES) {
+                if (look.seasonal) drawFallingLeaves(view, scene, tile, sky)
+                return@clipRect
+            }
+            if (!front) return@clipRect
 
             // TER-05: the cliffs from the terrain data, column by column.
             val skyline = Path().apply {
@@ -224,7 +223,7 @@ fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, me
             }
             drawPath(skyline, cliff)
 
-            if (look.seasonal) drawCliffSeason(view, scene, tile, sky)
+            if (look.seasonal) drawCliffSeason(view, scene, tile, sky, leaves = layer == Layer.FULL)
 
             // GFX-03: the path's faint continuation below the cliff line, to the flat horizon (official sunset).
             if (look.belowCliffs) {
@@ -285,7 +284,7 @@ private fun tone(c: Color, t: Float) = if (t >= 0) mix(c, Color.White, t) else m
  * muted fall colours, then bare again), snow dusting the ridge and lying along ledges, and a few
  * falling leaves. Colours are hazed toward the sky, as at 2 km.
  */
-private fun DrawScope.drawCliffSeason(view: View, scene: TileScene, tile: TileSize, sky: Color) {
+private fun DrawScope.drawCliffSeason(view: View, scene: TileScene, tile: TileSize, sky: Color, leaves: Boolean) {
     val s = scene.season
     val c = PalisadesTokens.SeasonColors
     val h = treeHeight(view)
@@ -368,7 +367,15 @@ private fun DrawScope.drawCliffSeason(view: View, scene: TileScene, tile: TileSi
         }
     }
 
-    // A few falling leaves in front of the cliffs (the weather app's maple leaf), small and muted.
+    if (leaves) drawFallingLeaves(view, scene, tile, sky)
+}
+
+/** SEA-01 fall: a few falling leaves in front of the cliffs (the weather app's maple leaf), small and muted. */
+private fun DrawScope.drawFallingLeaves(view: View, scene: TileScene, tile: TileSize, sky: Color) {
+    val s = scene.season
+    val c = PalisadesTokens.SeasonColors
+    fun haze(col: Color) = mix(col, sky, Dec.HAZE)
+    fun ridge(x: Float) = view.y(scene.horizon.angleAt(view.az(x)))
     val n = (s.fallingLeaves * Dec.FALLING_LEAVES_MAX).roundToInt()
     for (i in 0 until n) {
         val x = tile.w * (0.12f + 0.76f * hash01(i, 7))
@@ -462,4 +469,57 @@ private fun DrawScope.drawTimes(scene: TileScene, tile: TileSize, measurer: Text
         .firstOrNull { it.size.width <= maxW } ?: measurer.measure(candidates.last(), style, softWrap = false, maxLines = 1)
     val baseline = layout.firstBaseline
     drawText(layout, topLeft = Offset(PalisadesTokens.Tile.TEXT_X, tile.h - PalisadesTokens.Tile.TEXT_BASELINE_FROM_BOTTOM - baseline))
+}
+
+/** How (azimuth, elevation) maps onto this tile for this direction and size. */
+internal fun viewFor(scene: TileScene, look: Look, tile: TileSize): View {
+    val day = scene.day
+    val band = if (tile == TileSize.LARGE) PalisadesTokens.Tile.RIVER_BAND_LARGE else PalisadesTokens.Tile.RIVER_BAND
+    val yWater = (tile.h - band).toDouble()
+    val crossAz = day.pos(day.centreCrossing).azimuth
+    return when (look.direction) {
+        Direction.A, Direction.C -> {
+            val w = PalisadesTokens.FullAfternoon
+            val s = tile.w / (w.AZ_TO - w.AZ_FROM)
+            View(w.AZ_FROM, s, s, min(yWater, w.TOP_MARGIN + w.EL_MAX * s))
+        }
+        Direction.B -> {
+            val l = PalisadesTokens.LastHours
+            val span = when (tile) { TileSize.MEDIUM -> l.AZ_SPAN_MEDIUM; TileSize.WIDE -> l.AZ_SPAN_WIDE; TileSize.LARGE -> l.AZ_SPAN_LARGE }
+            val s = tile.w / span
+            View(crossAz - l.CROSSING_X * span, s, s, yWater)
+        }
+        Direction.D -> {
+            val c = PalisadesTokens.HorizonCalendar
+            val s = tile.w / (c.AZ_TO - c.AZ_FROM)
+            View(c.AZ_FROM, s, s * c.VERTICAL_EXAGGERATION, yWater)
+        }
+    }
+}
+
+/** GFX-02: where today's drawn path starts for this direction. */
+fun pathStart(day: SunDay, direction: Direction): Instant = when (direction) {
+    Direction.A, Direction.C, Direction.D -> day.solarNoon
+    Direction.B -> day.behindCliffs.minusSeconds((PalisadesTokens.LastHours.HOURS * 3600).toLong())
+}
+
+/** GFX-04's dot radius in epx for this size. */
+fun dotRadius(tile: TileSize): Float = if (tile == TileSize.LARGE) St.SUN_RADIUS_LARGE else St.SUN_RADIUS
+
+/**
+ * ANI-01: the Sun dot's glide from [from] to [to] in tile epx, a point a minute (plus both ends),
+ * for the launcher to move the dot along between [Layer.BACK] and [Layer.FRONT]. Empty when the
+ * dot isn't drawn at [to].
+ */
+fun dotTrack(scene: TileScene, look: Look, tile: TileSize, from: Instant?, to: Instant): List<DotPoint> {
+    if (!scene.live || !scene.sunUp(to)) return emptyList()
+    val view = viewFor(scene, look, tile)
+    val start = from?.takeIf { it.isBefore(to) && scene.sunUp(it) } ?: to
+    val times = buildList {
+        add(start)
+        var t = start.plusSeconds(60 - start.epochSecond % 60)
+        while (t.isBefore(to)) { add(t); t = t.plusSeconds(60) }
+        if (start != to) add(to)
+    }
+    return times.map { t -> scene.day.pos(t).let { p -> DotPoint(t, view.x(p.azimuth), view.y(p.elevation)) } }
 }

@@ -1,0 +1,130 @@
+# Copied from Wotworth/Traffic .github/workflows/build.yml at 2c9a8d6 (the Commute app), with Palisades' key and names.
+# Builds, runs the unit and screenshot tests, and publishes a signed release to install from the phone.
+# Never rename this file: versionCode is its run number.
+name: Build and release
+
+on:
+  push:
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
+
+      - name: Set build date and version
+        run: |
+          echo "BUILD_DATE=$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
+          phase=$(grep -oP '^val phase = \K[0-9]+' app/build.gradle.kts)
+          echo "VERSION_NAME=0.${phase}.${VERSION_CODE}" >> "$GITHUB_ENV"
+
+      - name: Unit and screenshot tests
+        run: ./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true --stacktrace
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: app/build/outputs/roborazzi/
+          retention-days: 30
+
+      - name: Check signing secrets
+        id: secrets
+        env:
+          KS: ${{ secrets.KEYSTORE_BASE64 }}
+          PW: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS" ] && [ -n "$PW" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "ok=false" >> "$GITHUB_OUTPUT"; echo "::warning::Signing secrets are missing. The build and tests run, but no release is published. See README, 'Signing key'."; fi
+
+      - name: Decode signing key
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          # The key text is split in up to three secrets: a tablet paste stops at 2,000 characters.
+          KS1: ${{ secrets.KEYSTORE_BASE64 }}
+          KS2: ${{ secrets.KEYSTORE_BASE64_2 }}
+          KS3: ${{ secrets.KEYSTORE_BASE64_3 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ALIAS_SECRET: ${{ secrets.KEY_ALIAS }}
+        run: |
+          KS="${KS1}${KS2}${KS3}"
+          printf '%s' "$KS" | tr -d ' \n\r' | base64 -d > "$RUNNER_TEMP/release.p12"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+          # KEY_ALIAS is optional: without it, the keystore's only key is used.
+          alias=$(printf '%s' "$ALIAS_SECRET" | tr -d ' \n\r')
+          if [ -z "$alias" ]; then
+            alias=$(keytool -list -v -keystore "$RUNNER_TEMP/release.p12" -storetype pkcs12 -storepass "$KEYSTORE_PASSWORD" | grep -oP '^Alias name: \K.*' | head -1)
+          fi
+          [ -n "$alias" ] || { echo "::error::Could not read the key. Check KEYSTORE_PASSWORD."; exit 1; }
+          echo "KEY_ALIAS=$alias" >> "$GITHUB_ENV"
+          # Palisades' key: 5736 characters of base64, 4302 bytes, SHA-256 1D:39:D8:...:F6:4E.
+          chars=$(printf '%s' "$KS" | tr -d ' \n\r' | wc -c)
+          echo "KEYSTORE_BASE64 + _2 + _3 have $chars characters (expected 5736); the key file is $(stat -c %s "$RUNNER_TEMP/release.p12") bytes (expected 4302)."
+          [ "$chars" = "5736" ] || echo "::warning::The key text is not the expected length: one of KEYSTORE_BASE64, KEYSTORE_BASE64_2, KEYSTORE_BASE64_3 was cut off or has extra text. Paste them again."
+          if ! keytool -list -v -keystore "$RUNNER_TEMP/release.p12" -storetype pkcs12 -storepass "$KEYSTORE_PASSWORD" -alias "$alias" > "$RUNNER_TEMP/key.txt" 2>&1; then
+            echo "::error::The key can't be opened: KEYSTORE_BASE64 is incomplete, or KEYSTORE_PASSWORD or KEY_ALIAS is wrong. $(grep -m1 -i 'error' "$RUNNER_TEMP/key.txt")"
+            exit 1
+          fi
+          grep -E 'SHA1:|SHA256:' "$RUNNER_TEMP/key.txt"
+
+      - name: Build the release APK
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          ./gradlew :app:assembleRelease --stacktrace
+          rm -f "$RUNNER_TEMP/release.p12"
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk "out/palisades-${VERSION_NAME}.apk"
+
+      - name: Build only (no signing secrets)
+        if: steps.secrets.outputs.ok != 'true'
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Publish GitHub Release
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v${VERSION_NAME}"
+          {
+            echo "Palisades ${VERSION_NAME}, built ${BUILD_DATE} from \`${GITHUB_SHA::7}\` on \`${GITHUB_REF_NAME}\`."
+            echo
+            echo "Install: open this page on the phone, tap the .apk below, then Install (or Update)."
+            echo
+            echo "CI checked: the build, the unit tests and the screenshot tests. Nothing here has run on a phone."
+          } > notes.md
+          for i in 1 2 3; do
+            if gh release create "$v" out/*.apk --title "$v" --notes-file notes.md --target "$GITHUB_SHA" --prerelease; then exit 0; fi
+            if gh release view "$v" >/dev/null 2>&1 && gh release upload "$v" out/*.apk --clobber; then exit 0; fi
+            echo "GitHub refused the release (try $i); trying again in $((i * 60)) s."; sleep $((i * 60))
+          done
+          exit 1

@@ -1,5 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PH-0: no components yet. No permissions, ever (NFR: no location, no network). -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="Palisades" android:allowBackup="false" />
+<!--
+  PH1-03, PH1-05: no permissions of the app's own: no location, no network, no notifications.
+  (WorkManager adds its own boot and wake-lock entries for the scheduled tile updates.)
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- PH1-01: the provider checks the launcher's signing certificate (package visibility). -->
+    <queries>
+        <package android:name="io.github.wotworth.wplauncher" />
+        <package android:name="io.github.wotworth.wplauncher.preview" />
+    </queries>
+
+    <application
+        android:name=".PalisadesApp"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="false"
+        android:theme="@style/Theme.Palisades"
+        tools:ignore="DataExtractionRules">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            tools:ignore="LockedOrientationActivity,DiscouragedApi">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- PH1-04: tapping the tile opens these settings. -->
+            <intent-filter>
+                <action android:name="io.github.wotworth.palisades.action.SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- PH1-01: read-only tile pictures for wp-launcher (the provider checks the caller). -->
+        <provider
+            android:name=".TileProvider"
+            android:authorities="io.github.wotworth.palisades.tile"
+            android:exported="true" />
+    </application>
 </manifest>

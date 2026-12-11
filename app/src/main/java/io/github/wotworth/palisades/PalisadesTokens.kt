@@ -243,4 +243,67 @@ object PalisadesTokens {
         /** Seed for the fixed scatter of crowns, snow, floes and leaves (the scene is the same each day). */
         const val SEED = 1883L
     }
+
+    // ---- Phase 1: the app (PH1) --------------------------------------------------------------------
+
+    /** PH1-02: when the tile changes. */
+    object Live {
+        /** The Sun dot moves on every quarter hour of the clock while it is up in the drawn window. */
+        const val UPDATE_MINUTES = 15L
+        /** The new day's picture is made this long after local midnight (the viewpoint's time zone). */
+        const val AFTER_MIDNIGHT_S = 60L
+        /** One extra update this long after the Sun goes behind the cliffs, for the set marker. */
+        const val AFTER_BEHIND_S = 30L
+    }
+
+    /** PH1-01: what the launcher may ask for (LAUNCHER-HANDOFF.md). */
+    object Launcher {
+        const val AUTHORITY = "io.github.wotworth.palisades.tile"
+        const val SETTINGS_ACTION = "io.github.wotworth.palisades.action.SETTINGS"
+        val PACKAGES = setOf("io.github.wotworth.wplauncher", "io.github.wotworth.wplauncher.preview")
+        /** wp-launcher's release certificate, SHA-256 (the value the Commute and Clock apps check). */
+        const val CERT_SHA256_HEX = "a76a8518adf98b85d4972f180338ca8c3582c1470d7305800206899195a6741d"
+        /** Picture sizes the provider accepts, pixels. */
+        const val PICTURE_MIN_PX = 16
+        const val PICTURE_MAX_PX = 2048
+        /** Pictures kept in the cache (several sizes, accents and layers), oldest removed first. */
+        const val CACHE_FILES = 24
+    }
+
+    /** PH1-04: the settings page (the Commute app's Metro values). */
+    object Page {
+        const val EPX_PER_WIDTH = 360f
+        const val BACKGROUND = 0xFF000000L
+        const val TEXT_SECONDARY = 0x99FFFFFFL
+        const val SIDE = 12f
+        const val APP_TITLE_SIZE = 15f
+        const val APP_TITLE_TOP = 12f
+        const val TITLE_SIZE = 46f
+        const val TITLE_GAP = 4f
+        const val SECTION_SIZE = 24f
+        const val SECTION_TOP = 24f
+        const val SECTION_BOTTOM = 4f
+        const val ITEM_SIZE = 20f
+        const val ITEM_DETAIL_SIZE = 15f
+        const val ITEM_MIN_HEIGHT = 40f
+        const val ITEM_PAD = 6f
+        const val BOTTOM = 40f
+        const val TOGGLE_W = 44f
+        const val TOGGLE_H = 20f
+        const val TOGGLE_KNOB = 10f
+        const val TOGGLE_STROKE = 2f
+        /** The preview tile's gap above and below. */
+        const val PREVIEW_GAP = 12f
+        /** The settings page's preview uses cobalt; on Start the tile takes the launcher's accent. */
+        const val PREVIEW_ACCENT = 0xFF0050EFL
+    }
+
+    /** The Windows Phone tilt on press (the Commute app's values). */
+    object Motion {
+        const val TILT_MAX_DEGREES = 17.2f
+        const val TILT_MAX_SINK = 0.025f
+        const val TILT_RELEASE_DELAY_MS = 200
+        const val TILT_RELEASE_MS = 100
+        const val TILT_CAMERA = 16f
+    }
 }

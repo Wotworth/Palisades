@@ -1,24 +1,28 @@
 # Status
 
-**Phase:** PH-0 accepted (11 Dec): direction d with the solstice paths, forest-style trees, 0.5° tree line, gentle refresh animation. PH-1 next. Not pushed yet: the Wotworth/Palisades repo has to be created by Chris (the session may not create repos).
+**Phase:** PH-1 built in the session (11 Dec), not pushed: the Wotworth/Palisades repository doesn't exist
+yet (the session can't create repositories). PH-0 accepted 11 Dec (direction d, solstice paths, forest
+trees, 0.5° tree line, gentle animation).
 
 ## Done
 
-- Terrain horizon from USGS 3DEP 1/3" (tools/horizon/make_horizon.py → app/src/main/assets/horizon.csv).
-- Sun position (NOAA/Meeus, refraction), path, sunset and behind-the-Palisades times; checked against astropy.
-- Tile drawing (Compose DrawScope) for directions a–d at medium, wide and large; 94 PNGs in /mockups.
-- 17 unit and screenshot tests pass in the session. Report: docs/reports/PH-0.md.
+- PH-0: terrain horizon (USGS 3DEP), Sun (NOAA, checked against astropy), four directions, mockups, report.
+- PH-1: tile picture provider (layers + dot track for the glide), quarter-hour updates with WorkManager,
+  settings page, own signing key (not in the repo), CI workflow, launcher handoff (docs/LAUNCHER-HANDOFF.md).
+- 34 unit and screenshot tests pass in the session; release build (shrunk) builds. Report: docs/reports/PH-1.md.
 
 ## Next
 
-- Chris creates the Wotworth/Palisades repo; push; then PH-1 (section 8).
+1. Chris creates the private repo Wotworth/Palisades; push main; CI runs.
+2. Chris adds the five signing secrets (README, "Signing key"); CI publishes the release.
+3. Chris gives docs/LAUNCHER-HANDOFF.md to the launcher's session; then tests on the phone.
 
 ## Open questions
 
-- 11 Dec: trees redrawn as a distant forest (Chris: less cartoonish); see mockups/d-seasons-closeup.png.
-- Answered 11 Dec: direction d, solstice paths on, path stops at the cliffs, summer arc runs off the top, d-sized touches. Palette shift: d has it (not asked separately).
-- Q1: 0.5° tree line (yes). Q2: gentle animation (yes).
+- None for PH-1. The decisions made without asking are in DECISIONS.md (PH1-01 to PH1-04, ANI-01).
 
 ## Known issues
 
-- No CI yet (PH-1 adds the build workflow and releases).
+- Nothing has run on a phone. The tile shows only once the launcher's side is built.
+- Android may delay a quarter-hour update while the phone sleeps; the launcher's `refresh` call when Start
+  opens catches up.
