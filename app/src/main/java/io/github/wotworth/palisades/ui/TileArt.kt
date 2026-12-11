@@ -216,7 +216,7 @@ fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, me
             }
             drawPath(skyline, cliff)
 
-            if (look.seasonal) drawCliffSeason(view, scene, tile)
+            if (look.seasonal) drawCliffSeason(view, scene, tile, sky)
 
             // GFX-03: the path's faint continuation below the cliff line, to the flat horizon (official sunset).
             if (look.belowCliffs) {
@@ -268,75 +268,105 @@ fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, me
 private fun treeHeight(view: View) =
     (Dec.TREE_HEIGHT_DEG * view.sy).toFloat().coerceIn(Dec.TREE_MIN_EPX, Dec.TREE_MAX_EPX)
 
-/** SEA-01..SEA-03 on the cliffs: trees along the top, snow on the ledges, a few falling leaves. */
-private fun DrawScope.drawCliffSeason(view: View, scene: TileScene, tile: TileSize) {
+/** A colour a little lighter or darker (t in -1..1). */
+private fun tone(c: Color, t: Float) = if (t >= 0) mix(c, Color.White, t) else mix(c, Color.Black, -t)
+
+/**
+ * SEA-01..SEA-03 on the cliffs, drawn as a distant forest rather than icons: a dense fringe of small,
+ * irregular crowns along the cliff top (bare twigs in winter, leafing out pale green, deep green,
+ * muted fall colours, then bare again), snow dusting the ridge and lying along ledges, and a few
+ * falling leaves. Colours are hazed toward the sky, as at 2 km.
+ */
+private fun DrawScope.drawCliffSeason(view: View, scene: TileScene, tile: TileSize, sky: Color) {
     val s = scene.season
     val c = PalisadesTokens.SeasonColors
     val h = treeHeight(view)
-    val spacingDeg = max(Dec.TREE_SPACING_DEG, Dec.TREE_SPACING_MIN_EPX / view.sx)
-    // Trees sit at fixed azimuths (multiples of the spacing), so they don't move when the window pans.
-    val first = kotlin.math.ceil(view.az(0f) / spacingDeg).toInt()
-    val last = kotlin.math.floor(view.az(tile.w) / spacingDeg).toInt()
-    val green = mix(argb(c.SPRING_GREEN), argb(c.SUMMER_GREEN), s.greenDepth)
-    val bare = argb(c.BARE_TREE)
-    for (i in first..last) {
-        val jitter = (hash01(i, 1) - 0.5f) * 0.6f
-        val az = (i + jitter) * spacingDeg
-        val x = view.x(az)
-        val top = view.y(scene.horizon.angleAt(az))
-        val th = h * (0.75f + 0.5f * hash01(i, 2))
-        // A bare tree: a trunk forking into a small fan of twigs, fading as the canopy fills.
-        val bareAlpha = (1f - s.canopy * 0.85f) * 0.95f
-        if (bareAlpha > 0.02f) {
-            val col = bare.copy(alpha = bareAlpha)
-            val fork = Offset(x, top - th * 0.4f)
-            drawLine(col, Offset(x, top + 0.3f), fork, 0.6f)
-            for (k in 0 until 4) {
-                val a = Math.toRadians((-62.0 + 41.0 * k + (hash01(i * 4 + k, 16) - 0.5) * 14.0))
-                val len = th * (0.5f + 0.15f * hash01(i * 4 + k, 17))
-                drawLine(col, fork, Offset(fork.x + (len * kotlin.math.sin(a)).toFloat(), fork.y - (len * kotlin.math.cos(a)).toFloat()), 0.4f)
+    fun haze(col: Color) = mix(col, sky, Dec.HAZE)
+    fun ridge(x: Float) = view.y(scene.horizon.angleAt(view.az(x)))
+
+    // Snow first: a dusting along the ridge sits under the trees.
+    val snow = haze(argb(c.SNOW))
+    if (s.snow > 0.02f) drawSnow(view, scene, tile, snow, s.snow)
+
+    // Crowns at fixed azimuths: index i is a whole number of spacings from azimuth 0.
+    val spacingDeg = Dec.CROWN_SPACING_EPX / view.sx
+    val first = kotlin.math.floor(view.az(-3f) / spacingDeg).toInt()
+    val last = kotlin.math.ceil(view.az(tile.w + 3f) / spacingDeg).toInt()
+
+    // Bare trees: a faint mass of twigs, then fine trunks and twigs, fading out as leaves fill in.
+    val bareAlpha = (1f - s.canopy * 0.9f).coerceIn(0f, 1f)
+    if (bareAlpha > 0.02f) {
+        val bare = haze(argb(c.BARE_TREE))
+        val mass = Path().apply {
+            moveTo(-1f, ridge(-1f))
+            var x = -1f
+            while (x <= tile.w + 1f) { lineTo(x, ridge(x) - h * (0.45f + 0.2f * hash01((x * 2).toInt(), 20))); x += 0.5f }
+            var xb = tile.w + 1f
+            while (xb >= -1f) { lineTo(xb, ridge(xb) + 0.3f); xb -= 0.5f }
+            close()
+        }
+        drawPath(mass, bare.copy(alpha = Dec.TWIG_MASS_ALPHA * bareAlpha))
+        for (i in first..last) {
+            val x = view.x((i + (hash01(i, 1) - 0.5f) * 0.8f) * spacingDeg)
+            val base = view.y(scene.horizon.angleAt(view.az(x))) + 0.3f
+            val th = h * (0.6f + 0.55f * hash01(i, 2))
+            val col = tone(bare, (hash01(i, 21) - 0.5f) * 0.3f).copy(alpha = 0.85f * bareAlpha)
+            val lean = (hash01(i, 22) - 0.5f) * 0.5f
+            val top = Offset(x + lean, base - th)
+            drawLine(col, Offset(x, base), top, Dec.TRUNK_EPX)
+            for (k in 0 until 3) {
+                val f = 0.45f + 0.18f * k
+                val from = Offset(x + lean * f, base - th * f)
+                val side = if ((i + k) % 2 == 0) 1f else -1f
+                val len = th * (0.28f + 0.12f * hash01(i * 3 + k, 23))
+                drawLine(col, from, Offset(from.x + side * len * 0.55f, from.y - len * 0.85f), Dec.TWIG_EPX)
             }
         }
-        // Canopy: pale new green, deep green, then fall colours, growing and shrinking with the season.
-        if (s.canopy > 0.02f) {
-            val fall = argb(c.FALL[Math.floorMod(i, c.FALL.size)])
-            val col = mix(green, fall, s.fallColor)
-            val r = th * 0.46f * (0.45f + 0.55f * s.canopy)
-            drawCircle(col.copy(alpha = 0.35f + 0.65f * s.canopy), r, Offset(x, top - th + r * 0.9f))
+    }
+
+    // Leaves: crowns of slightly different size and tone; in fall each crown keeps its own colour,
+    // turning from green at its own pace.
+    if (s.canopy > 0.02f) {
+        val green = haze(mix(argb(c.SPRING_GREEN), argb(c.SUMMER_GREEN), s.greenDepth))
+        val under = tone(green, -0.25f)
+        // A darker understory fills the gaps so the canopy reads as one forest.
+        val understory = Path().apply {
+            moveTo(-1f, ridge(-1f))
+            var x = -1f
+            while (x <= tile.w + 1f) { lineTo(x, ridge(x) - h * 0.35f * s.canopy); x += 0.5f }
+            var xb = tile.w + 1f
+            while (xb >= -1f) { lineTo(xb, ridge(xb) + 0.4f); xb -= 0.5f }
+            close()
+        }
+        drawPath(understory, mix(under, haze(argb(c.FALL[2])), s.fallColor * 0.5f).copy(alpha = s.canopy))
+        for (i in first..last) {
+            val x = view.x((i + (hash01(i, 1) - 0.5f) * 0.8f) * spacingDeg)
+            val base = view.y(scene.horizon.angleAt(view.az(x))) + 0.2f
+            val th = h * (0.6f + 0.55f * hash01(i, 2)) * (0.55f + 0.45f * s.canopy)
+            val w = Dec.CROWN_WIDTH_MIN_EPX + (Dec.CROWN_WIDTH_MAX_EPX - Dec.CROWN_WIDTH_MIN_EPX) * hash01(i, 24)
+            // Each crown turns at its own pace around the stage's fall-colour value.
+            val turn = (s.fallColor * 1.6f - 0.6f * hash01(i, 25)).coerceIn(0f, 1f)
+            val fall = haze(argb(c.FALL[Math.floorMod(i * 7 + (hash01(i, 26) * 3).toInt(), c.FALL.size)]))
+            var col = tone(mix(green, fall, turn), (hash01(i, 27) - 0.5f) * 2f * Dec.CROWN_TONE_JITTER)
+            // Leaf-out and leaf drop: crowns fill in (or thin out) one by one.
+            val present = s.canopy >= hash01(i, 28) * 0.85f
+            if (!present) continue
+            col = col.copy(alpha = (0.55f + 0.45f * s.canopy))
+            val cy = base - th * 0.62f
+            drawOval(col, Offset(x - w / 2, cy - th * 0.42f), Size(w, th * 0.84f))
+            // A lighter top-left lobe and a darker lower-right one give the crown some roundness.
+            drawOval(tone(col, 0.10f).copy(alpha = col.alpha * 0.8f), Offset(x - w * 0.45f, cy - th * 0.42f), Size(w * 0.6f, th * 0.45f))
+            drawOval(tone(col, -0.12f).copy(alpha = col.alpha * 0.8f), Offset(x - w * 0.05f, cy - th * 0.05f), Size(w * 0.55f, th * 0.42f))
         }
     }
-    // Snow: a thin line along the cliff top and short streaks on ledges near the top, at fixed places.
-    if (s.snow > 0.02f) {
-        val snow = argb(c.SNOW)
-        val topLine = Path().apply {
-            var x = 0f
-            moveTo(0f, view.y(scene.horizon.angleAt(view.az(0f))) + 0.6f)
-            while (x <= tile.w + 0.5f) { lineTo(x, view.y(scene.horizon.angleAt(view.az(x))) + 0.6f); x += 0.5f }
-        }
-        drawPath(topLine, snow.copy(alpha = Dec.SNOW_TOP_ALPHA * s.snow), style = Stroke(0.7f))
-        val step = 10.0 / Dec.SNOW_STREAKS_PER_10DEG
-        val a0 = kotlin.math.floor(view.az(0f) / step).toInt(); val a1 = kotlin.math.ceil(view.az(tile.w) / step).toInt()
-        for (i in a0..a1) {
-            if (hash01(i, 3) > s.snow) continue
-            val az = (i + hash01(i, 4)) * step
-            val top = scene.horizon.angleAt(az)
-            if (top < 1.5) continue
-            val el = top * (Dec.SNOW_LEDGE_FROM + (Dec.SNOW_LEDGE_TO - Dec.SNOW_LEDGE_FROM) * hash01(i, 5))
-            val x = view.x(az); val y = view.y(el)
-            val faceEpx = (top * view.sy).toFloat()
-            val len = (faceEpx * (0.25f + 0.2f * hash01(i, 6))).coerceIn(1.2f, 4.5f)
-            if (faceEpx < 4f) continue
-            drawLine(snow.copy(alpha = 0.8f), Offset(x - len / 2, y), Offset(x + len / 2, y + len * 0.1f), 0.8f, cap = StrokeCap.Round)
-        }
-    }
-    // A few falling leaves in front of the cliffs (the weather app's maple leaf).
+
+    // A few falling leaves in front of the cliffs (the weather app's maple leaf), small and muted.
     val n = (s.fallingLeaves * Dec.FALLING_LEAVES_MAX).roundToInt()
     for (i in 0 until n) {
         val x = tile.w * (0.12f + 0.76f * hash01(i, 7))
-        val az = view.az(x)
-        val top = view.y(scene.horizon.angleAt(az))
+        val top = ridge(x)
         val y = top - 2f + (view.yWater.toFloat() - top) * (0.15f + 0.6f * hash01(i, 8))
-        val col = argb(c.FALL[(i * 2 + 1) % c.FALL.size])
+        val col = haze(argb(c.FALL[(i * 2 + 1) % c.FALL.size])).copy(alpha = 0.9f)
         val sz = Dec.LEAF_EPX * (0.8f + 0.4f * hash01(i, 9))
         translate(x - sz / 2, y - sz / 2) {
             rotate(-60f + 120f * hash01(i, 10), pivot = Offset(sz / 2, sz / 2)) {
@@ -346,7 +376,33 @@ private fun DrawScope.drawCliffSeason(view: View, scene: TileScene, tile: TileSi
     }
 }
 
-/** SEA-01: ice floes on the river in midwinter, in the band's top strip, clear of the text. */
+/** SEA-01 winter: snow dusting the ridge, lying in broken lines along two ledges, and paling the foot of the cliffs. */
+private fun DrawScope.drawSnow(view: View, scene: TileScene, tile: TileSize, snow: Color, amount: Float) {
+    fun ridge(x: Float) = view.y(scene.horizon.angleAt(view.az(x)))
+    val yw = view.yWater.toFloat()
+    val dust = Path().apply { moveTo(0f, ridge(0f) + 0.5f); var x = 0f; while (x <= tile.w + 0.5f) { lineTo(x, ridge(x) + 0.5f); x += 0.5f } }
+    drawPath(dust, snow.copy(alpha = Dec.SNOW_TOP_ALPHA * amount), style = Stroke(0.9f, cap = StrokeCap.Round))
+    // Ledges follow the cliff's own shape, at fixed shares of its height, in broken segments.
+    for ((li, f) in Dec.SNOW_LEDGES.withIndex()) {
+        var x0 = 0f; var seg = 0
+        while (x0 < tile.w) {
+            val len = Dec.SNOW_SEGMENT_EPX * (0.5f + hash01(seg, 30 + li))
+            if (hash01(seg, 40 + li) < amount * 0.5f) {
+                val p = Path(); var x = x0; var firstPt = true
+                while (x <= x0 + len && x <= tile.w) {
+                    val y = ridge(x) + (yw - ridge(x)) * f
+                    if (firstPt) p.moveTo(x, y) else p.lineTo(x, y); firstPt = false
+                    x += 0.5f
+                }
+                drawPath(p, snow.copy(alpha = Dec.SNOW_LEDGE_ALPHA * (0.6f + 0.4f * hash01(seg, 60 + li))), style = Stroke(0.6f, cap = StrokeCap.Round))
+            }
+            x0 += len * (1.4f + hash01(seg, 70 + li)); seg++
+        }
+    }
+    drawRect(snow.copy(alpha = Dec.SNOW_FOOT_ALPHA * amount), Offset(0f, yw - 1.6f), Size(tile.w, 1.6f))
+}
+
+/** SEA-01: ice floes in midwinter: flat, irregular plates, smaller toward the far shore, clear of the text. */
 private fun DrawScope.drawRiverSeason(view: View, scene: TileScene, tile: TileSize) {
     val ice = scene.season.ice
     if (ice <= 0.02f) return
@@ -355,11 +411,20 @@ private fun DrawScope.drawRiverSeason(view: View, scene: TileScene, tile: TileSi
     val y0 = view.yWater.toFloat()
     for (i in 0 until n) {
         if (hash01(i, 11) > ice) continue
-        val w = 2.5f + 3.5f * hash01(i, 12)
-        val hh = 0.9f + 0.6f * hash01(i, 13)
+        val depth = hash01(i, 15)                      // 0 at the far shore, 1 nearer
+        val y = y0 + 1.0f + 4.2f * depth
+        val w = (1.6f + 3.6f * hash01(i, 12)) * (0.6f + 0.6f * depth)
+        val hh = w * (0.18f + 0.1f * hash01(i, 13))
         val x = tile.w * hash01(i, 14)
-        val y = y0 + 1.2f + 3.2f * hash01(i, 15)
-        drawOval(col.copy(alpha = 0.8f), Offset(x, y), Size(w, hh))
+        val p = Path().apply {
+            moveTo(x, y)
+            lineTo(x + w * (0.2f + 0.2f * hash01(i, 16)), y - hh)
+            lineTo(x + w * (0.75f + 0.2f * hash01(i, 17)), y - hh * (0.7f + 0.3f * hash01(i, 18)))
+            lineTo(x + w, y - hh * 0.1f)
+            lineTo(x + w * (0.55f + 0.2f * hash01(i, 19)), y + hh * 0.35f)
+            close()
+        }
+        drawPath(p, col.copy(alpha = 0.5f + 0.3f * hash01(i, 31)))
     }
 }
 

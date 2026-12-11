@@ -171,14 +171,18 @@ object PalisadesTokens {
 
     data class PaletteKey(val month: Int, val day: Int, val tint: Long, val amount: Double)
 
+    /**
+     * SEA-01 colours. Muted, as a forest looks from 2 km away (Chris, 11 Dec: "less cartoonish"), and
+     * hazed toward the sky by [Decorations.HAZE] at draw time.
+     */
     object SeasonColors {
-        const val BARE_TREE = 0xFF8E8A86L
-        const val SPRING_GREEN = 0xFFB9E07AL
-        const val SUMMER_GREEN = 0xFF2E6B2EL
-        /** Fall canopy, picked per tree in turn (the weather app's maple-leaf colours). */
-        val FALL = longArrayOf(0xFFE8752AL, 0xFFB71C1CL, 0xFFFFC24DL, 0xFFF2C14EL, 0xFF8E1B1BL, 0xFFFF9A3DL)
-        const val SNOW = 0xFFF4F7FBL
-        const val ICE = 0xFFE6F0F8L
+        const val BARE_TREE = 0xFF8C847BL
+        const val SPRING_GREEN = 0xFFA9C47FL
+        const val SUMMER_GREEN = 0xFF4E8242L
+        /** Fall canopy tones, picked per crown: rust, ochre, burgundy, gold, olive-brown, orange. */
+        val FALL = longArrayOf(0xFFB4542AL, 0xFFC9973AL, 0xFF7E2E2AL, 0xFFD4B04AL, 0xFF8A6B32L, 0xFFC46A2EL)
+        const val SNOW = 0xFFF2F5F9L
+        const val ICE = 0xFFE4EDF5L
         /** SEA-05 tints the sky leans toward. */
         const val WINTER_TINT = 0xFF7F9CB8L
         const val SPRING_TINT = 0xFF5FB07AL
@@ -186,24 +190,37 @@ object PalisadesTokens {
     }
 
     object Decorations {
-        /** Tree spacing along the cliff top and size, in degrees of azimuth/elevation, clamped in epx. */
-        const val TREE_SPACING_DEG = 0.9
+        /**
+         * The tree line: many small crowns along the cliff top, at fixed azimuths so they never shift.
+         * Crown spacing in epx (dense, so they merge into one ragged fringe), tree height in degrees
+         * (clamped in epx), crown width in epx.
+         */
+        const val CROWN_SPACING_EPX = 0.85f
         const val TREE_HEIGHT_DEG = 0.75
         const val TREE_MIN_EPX = 1.6f
-        const val TREE_MAX_EPX = 4.6f
-        const val TREE_SPACING_MIN_EPX = 2.6f
-        /** Snow on ledges near the cliff top: streaks per 10 degrees at full snow, at this share of the cliff height. */
-        const val SNOW_STREAKS_PER_10DEG = 1.2
-        const val SNOW_LEDGE_FROM = 0.55
-        const val SNOW_LEDGE_TO = 0.85
-        /** A thin line of snow along the cliff top at full snow, alpha. */
-        const val SNOW_TOP_ALPHA = 0.55f
+        const val TREE_MAX_EPX = 4.2f
+        const val CROWN_WIDTH_MIN_EPX = 1.1f
+        const val CROWN_WIDTH_MAX_EPX = 2.3f
+        /** Lightness jitter between crowns, so the canopy has texture rather than one flat colour. */
+        const val CROWN_TONE_JITTER = 0.14f
+        /** Distance haze: tree, snow and leaf colours move this far toward the sky colour. */
+        const val HAZE = 0.2f
+        /** Bare twigs: line widths in epx, and the faint mass of twigs as a band of this alpha. */
+        const val TRUNK_EPX = 0.32f
+        const val TWIG_EPX = 0.22f
+        const val TWIG_MASS_ALPHA = 0.28f
+        /** Snow: a dusting along the ridge, broken lines along two ledges (share of the cliff height), a pale foot. */
+        const val SNOW_TOP_ALPHA = 0.6f
+        val SNOW_LEDGES = floatArrayOf(0.28f, 0.55f)
+        const val SNOW_LEDGE_ALPHA = 0.3f
+        const val SNOW_SEGMENT_EPX = 4.5f
+        const val SNOW_FOOT_ALPHA = 0.14f
         /** Ice floes on the river at full ice, per 100 epx of tile width. */
-        const val ICE_FLOES_PER_100EPX = 7
+        const val ICE_FLOES_PER_100EPX = 9
         /** Falling leaves at full: at most this many on the tile. */
         const val FALLING_LEAVES_MAX = 4
-        const val LEAF_EPX = 4.2f
-        /** Seed for the fixed scatter of snow, floes and leaves (the scene is the same each day). */
+        const val LEAF_EPX = 3.0f
+        /** Seed for the fixed scatter of crowns, snow, floes and leaves (the scene is the same each day). */
         const val SEED = 1883L
     }
 }

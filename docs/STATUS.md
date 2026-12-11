@@ -15,6 +15,7 @@
 
 ## Open questions
 
+- 11 Dec: trees redrawn as a distant forest (Chris: less cartoonish); see mockups/d-seasons-closeup.png.
 - Answered 11 Dec: direction d, solstice paths on, path stops at the cliffs, summer arc runs off the top, d-sized touches. Palette shift: d has it (not asked separately).
 - Q1 tree-line allowance (default no). Q2 one-time animation (default none).
 
