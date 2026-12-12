@@ -1,8 +1,8 @@
 # Status
 
-**Phase:** PH-1 pushed to Wotworth/Palisades (11 Dec). CI builds and tests pass; no release yet, because
-the signing secrets aren't set. PH-0 accepted 11 Dec (direction d, solstice paths, forest
-trees, 0.5° tree line, gentle animation).
+**Phase:** PH-1 released as v0.1.4 (12 Dec, https://github.com/Wotworth/Palisades/releases/tag/v0.1.4),
+signed with the Palisades key (checked: SHA-256 1D:39:...:F6:4E). Waiting for Chris's phone test. PH-0
+accepted 11 Dec (direction d, solstice paths, forest trees, 0.5° tree line, gentle animation).
 
 ## Done
 
@@ -23,10 +23,9 @@ trees, 0.5° tree line, gentle animation).
 
 ## Next
 
-1. Chris adds the five signing secrets (README, "Signing key") and runs the workflow; CI publishes the release.
-2. The session checks the run and the release.
-3. Chris passes docs/LAUNCHER-HANDOFF.md to the launcher's session (the glide's launcher side).
-4. Chris installs it next to the launcher and runs the PH-1 report's phone steps, then the handoff's glide steps.
+1. Chris passes docs/LAUNCHER-HANDOFF.md to the launcher's session (the glide's launcher side).
+2. Chris installs v0.1.4 next to launcher v0.9.195 and runs the PH-1 report's phone steps, then the
+   handoff's glide steps once the launcher has them.
 
 ## Open questions
 
@@ -35,5 +34,7 @@ trees, 0.5° tree line, gentle animation).
 ## Known issues
 
 - Nothing has run on a phone.
+- The KEY_ALIAS secret doesn't match the key's name (a tablet typo); CI uses the keystore's only key and
+  warns. Harmless; Chris can delete or fix that secret.
 - Android may delay a quarter-hour update while the phone sleeps; the launcher rereads when Start is shown
   after the announced next-update time.
