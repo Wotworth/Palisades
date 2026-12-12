@@ -15,6 +15,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import io.github.wotworth.palisades.ui.Direction
 import io.github.wotworth.palisades.ui.Layer
+import io.github.wotworth.palisades.ui.dotRadius
+import io.github.wotworth.palisades.ui.dotTrack
+import io.github.wotworth.palisades.ui.DotPoint
 import io.github.wotworth.palisades.ui.TileScene
 import io.github.wotworth.palisades.ui.TileSize
 import io.github.wotworth.palisades.ui.drawPalisadesTile
@@ -149,7 +152,47 @@ class TileEngine(
     }
 
     private fun predraw(state: TileState) {
-        for ((t, w, h) in asked()) runCatching { picture(state, t, w, h, PalisadesTokens.Colors.ACCENT, Layer.FULL) }
+        for ((t, w, h) in asked()) runCatching {
+            picture(state, t, w, h, PalisadesTokens.Colors.ACCENT, Layer.FULL)
+            if (glideFrames(state, t) > 0) glide(state, t, w, h, PalisadesTokens.Colors.ACCENT)
+        }
+    }
+
+    /** ANI-01: how many glide pictures [state] has for [tile] (0: none, the picture just changes). */
+    fun glideFrames(state: TileState, tile: TileSize): Int =
+        if (state.glideFromVersion != null && track(state, tile, PalisadesTokens.Colors.ACCENT).size >= 2) PalisadesTokens.Animation.GLIDE_FRAMES else 0
+
+    private fun track(state: TileState, tile: TileSize, accent: Long): List<DotPoint> =
+        dotTrack(scene(state, accent), state.settings.look(), tile, state.glideFrom?.let { Instant.ofEpochMilli(it) }, Instant.ofEpochMilli(state.dotAt ?: 0))
+
+    /**
+     * ANI-01: the glide's pictures 1..[glideFrames] at [w] x [h], drawn together and cached; the last is
+     * the new tile. Each is the back layer, the dot (eased along its track), the front layer and the fall
+     * leaves drifting down.
+     */
+    @Synchronized
+    fun glide(state: TileState, tile: TileSize, w0: Int, h0: Int, accent: Long): List<File> {
+        val l = PalisadesTokens.Launcher
+        val w = w0.coerceIn(l.PICTURE_MIN_PX, l.PICTURE_MAX_PX)
+        val h = h0.coerceIn(l.PICTURE_MIN_PX, l.PICTURE_MAX_PX)
+        val n = glideFrames(state, tile)
+        val files = (1..n).map { File(dir, "v${state.version}-${tile.label}-${w}x$h-${java.lang.Long.toHexString(accent and 0xFFFFFFFFL)}-g$it.png") }
+        if (files.all { it.exists() }) return files
+        val scene = scene(state, accent)
+        val back = render(context, scene, state.settings, tile, w, h, Layer.BACK)
+        val front = render(context, scene, state.settings, tile, w, h, Layer.FRONT)
+        val leaves = render(context, scene, state.settings, tile, w, h, Layer.LEAVES)
+        val track = track(state, tile, accent)
+        files.forEachIndexed { i, f ->
+            val frame = composeGlide(back, front, leaves, track, tile, w / tile.w, (i + 1f) / n)
+            val tmp = File(dir, f.name + ".tmp")
+            tmp.outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            frame.recycle()
+            tmp.renameTo(f)
+        }
+        back.recycle(); front.recycle(); leaves.recycle()
+        prune(state.version)
+        return files
     }
 
     /** Old states' pictures go at once; this state's keep the newest [PalisadesTokens.Launcher.CACHE_FILES]. */
@@ -194,6 +237,37 @@ class TileEngine(
 
     companion object {
         val URI: Uri = Uri.parse("content://${PalisadesTokens.Launcher.AUTHORITY}")
+
+        /**
+         * ANI-01: one glide picture at [progress] (0..1 of the glide's time; the move is eased out, so
+         * most of it is early). [px] is pixels per epx.
+         */
+        fun composeGlide(back: Bitmap, front: Bitmap, leaves: Bitmap, track: List<DotPoint>, tile: TileSize, px: Float, progress: Float): Bitmap {
+            val out = back.copy(Bitmap.Config.ARGB_8888, true)
+            val canvas = android.graphics.Canvas(out)
+            val eased = 1f - (1f - progress).let { it * it * it }
+            if (track.isNotEmpty()) {
+                val t0 = track.first().t.toEpochMilli(); val t1 = track.last().t.toEpochMilli()
+                val t = t0 + ((t1 - t0) * eased).toLong()
+                val i = track.indexOfLast { it.t.toEpochMilli() <= t }.coerceAtLeast(0)
+                val a = track[i]; val b = track[minOf(i + 1, track.size - 1)]
+                val f = if (b.t == a.t) 0f else (t - a.t.toEpochMilli()).toFloat() / (b.t.toEpochMilli() - a.t.toEpochMilli())
+                val x = (a.x + (b.x - a.x) * f) * px; val y = (a.y + (b.y - a.y) * f) * px
+                // The dot as the full picture draws it (drawSunDot): a halo, then the disc.
+                val r = dotRadius(tile) * px
+                val sun = PalisadesTokens.Colors.SUN.toInt()
+                val lt = PalisadesTokens.Light
+                fun withAlpha(a: Float) = (sun and 0xFFFFFF) or ((a * 255).toInt() shl 24)
+                canvas.drawCircle(x, y, r * lt.HALO_RADIUS, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = android.graphics.RadialGradient(x, y, r * lt.HALO_RADIUS,
+                        intArrayOf(withAlpha(lt.HALO_ALPHA), withAlpha(lt.HALO_ALPHA * 0.45f), 0), floatArrayOf(0f, 0.35f, 1f), android.graphics.Shader.TileMode.CLAMP)
+                })
+                canvas.drawCircle(x, y, r, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = sun })
+            }
+            canvas.drawBitmap(front, 0f, 0f, null)
+            canvas.drawBitmap(leaves, 0f, -PalisadesTokens.Animation.LEAF_DRIFT_EPX * px * (1f - eased), null)
+            return out
+        }
 
         /** PH1-01: draws the tile off-screen into a bitmap (the same code as the mockups and the preview). */
         fun render(context: Context, scene: TileScene, s: TileSettings, tile: TileSize, w: Int, h: Int, layer: Layer): Bitmap {

@@ -12,21 +12,23 @@ trees, 0.5° tree line, gentle animation).
 - 11 Dec: forest redrawn (snow on the trees, pink and light green spring tips, full green, fall colours;
   cliffs, river, ice and leaves less cartoonish), trees at true height (Chris's choice); then lighting and
   depth beyond flat Metro (sky glow, glowing Sun, hazy backlit cliffs, glittering water) and green by default.
-- 11 Dec: follows the launcher's outside-tile rules (wp-launcher v0.9.193, docs/external-tiles.md): `/info`,
+- 11 Dec: follows the launcher's tile rules (wp-launcher v0.9.193, docs/external-tiles.md): `/info`,
   `/tile` at the exact size, pictures drawn before each change notice, catch-up after reboot or clock and
-  time-zone changes. The launcher has no glide (ANI-01) and passes no colour: the tile is green and the dot
-  jumps. The glide interface stays served for later.
-- 38 unit and screenshot tests pass in the session; release build (shrunk) builds. Report: docs/reports/PH-1.md.
+  time-zone changes. The launcher passes no colour: the tile is green.
+- 12 Dec: the glide (ANI-01, Chris: "add the glide now"): the app draws 20 glide pictures per change;
+  the launcher's side (playing them) is requested in docs/LAUNCHER-HANDOFF.md.
+- 39 unit and screenshot tests pass in the session; release build (shrunk) builds. Report: docs/reports/PH-1.md.
 
 ## Next
 
 1. Chris adds the five signing secrets (README, "Signing key") and runs the workflow; CI publishes the release.
 2. The session checks the run and the release.
-3. Chris installs it next to launcher v0.9.193 and runs the PH-1 report's phone steps.
+3. Chris passes docs/LAUNCHER-HANDOFF.md to the launcher's session (the glide's launcher side).
+4. Chris installs it next to the launcher and runs the PH-1 report's phone steps, then the handoff's glide steps.
 
 ## Open questions
 
-- ANI-01 glide: ask the launcher's session to add it later, or drop it (asked 11 Dec).
+- None.
 
 ## Known issues
 

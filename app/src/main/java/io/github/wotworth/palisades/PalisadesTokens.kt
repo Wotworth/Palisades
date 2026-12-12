@@ -261,6 +261,8 @@ object PalisadesTokens {
      */
     object Animation {
         const val DURATION_MS = 1500L
+        /** ANI-01: pictures the app draws for the glide (the last one is the new tile); the launcher plays them over DURATION_MS. */
+        const val GLIDE_FRAMES = 20
         const val LEAF_DRIFT_EPX = 3f
         const val LEAF_TURN_DEG = 25f
     }
@@ -339,8 +341,8 @@ object PalisadesTokens {
         const val SIZES = "medium,wide,large"
         /** Tile sizes the launcher has asked for, drawn ahead when the picture changes. */
         const val REMEMBERED_SIZES = 6
-        /** Pictures kept in the cache (several sizes, accents and layers), oldest removed first. */
-        const val CACHE_FILES = 24
+        /** Pictures kept in the cache for the current state (sizes, layers and glide frames), oldest removed first. */
+        const val CACHE_FILES = 120
     }
 
     /** PH1-04: the settings page (the Commute app's Metro values). */

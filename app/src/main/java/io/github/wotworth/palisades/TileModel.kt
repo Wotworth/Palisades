@@ -42,6 +42,15 @@ data class TileState(
     val version: Long get() = listOf(date, slot, dotAt, settings).hashCode().toLong() and 0xFFFFFFFFL
 
     fun sameShowing(o: TileState?) = o != null && o.date == date && o.slot == slot && o.settings == settings
+
+    /**
+     * ANI-01: the version of the picture the glide starts from (the previous quarter hour's, same
+     * settings), or null without a glide. The launcher plays the glide only from that picture.
+     */
+    val glideFromVersion: Long? get() = glideFrom?.let { from ->
+        val slot = "dot-" + Instant.ofEpochMilli(from).atZone(TileModel.zone).toLocalTime().toSecondOfDay() / (PalisadesTokens.Live.UPDATE_MINUTES * 60)
+        TileState(date, slot, from, null, settings, 0).version
+    }
 }
 
 /** PH1-02: the update rules, without Android (unit-tested). */

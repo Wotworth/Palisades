@@ -16,9 +16,10 @@ publish the signed release.
   behind the cliffs (the set marker), then nothing until 00:01. About 18 short runs a day; no alarms, no
   services. The app tells the launcher when its next change is due, so Start catches up when shown even if
   Android delayed a run; it also catches up after a reboot or a clock or time-zone change.
-- **ANI-01** Not played for now: the launcher's general outside-tile path has no glide, so the dot jumps to
-  its new place at each quarter hour. The app still serves the layers and dot track for a later glide
-  (DECISIONS, LAUNCHER-HANDOFF.md).
+- **ANI-01** The glide: at each quarter hour the app also draws 20 pictures of the dot easing to its new
+  place (and the fall leaves drifting), and the launcher plays them over 1.5 s. The app's side is built;
+  the launcher's side is requested in [LAUNCHER-HANDOFF.md](../LAUNCHER-HANDOFF.md). Until the launcher
+  has it, the dot jumps.
 - **PH1-03, PH1-05** No permissions of its own: no internet, location or notification permission
   (PermissionsTest). The only entries are WorkManager's own, for the scheduled updates.
 - **PH1-04** Tapping the tile opens the settings page: the design (d first), solstice paths, seasonal
@@ -38,7 +39,7 @@ The provider's pictures at medium, wide and large, 3 px per epx, on a red tile c
 
 ![sizes](PH-1/provider-sizes.png)
 
-The glide, if the launcher adds it later (not played now), 20 Oct 4:45 → 5:00 PM, frames at 0, 25, 50, 75 and 100% of the
+The glide as the app draws it for the launcher, 20 Oct 4:45 → 5:00 PM, at 0, 25, 50, 75 and 100% of the
 1.5 s (ease-out, so most of the move is early):
 
 ![glide](PH-1/glide-frames.png)
@@ -53,7 +54,8 @@ These need launcher v0.9.193 or later, and a Palisades release built by CI.
    It should replace the launcher's placeholder with the picture: green, today's times along the bottom,
    no separate name. Resize it to medium, wide and large; each should be sharp, with no blurring.
 3. Between about noon and 4:00 PM (December), look at Start before and after a quarter hour (say 2:59 and
-   3:01): the Sun dot has moved a short way along the arc. It jumps; it doesn't glide.
+   3:01): the Sun dot has moved a short way along the arc. Until the launcher has its glide side, it
+   jumps; afterwards, follow the glide steps at the end of LAUNCHER-HANDOFF.md.
 4. Just after the Sun goes behind the cliffs (about 4:01 PM in mid-December): the dot is gone and a half-Sun
    marker sits on the cliff line.
 5. Tap the tile: the Palisades page opens. Pick "Last hours", go back to Start: the tile has changed.

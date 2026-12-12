@@ -43,7 +43,7 @@ class PhoneTest {
     private fun engineAt(t: Instant) = TileEngine(c) { t }
 
     /**
-     * The launcher's job, done here: back layer, the dot gliding along its track (eased), the front
+     * The glide as the app draws it (TileEngine.composeGlide): back layer, the dot gliding along its track (eased), the front
      * layer, the leaves drifting down. Returns the frame at [progress] (0..1).
      */
     private fun launcherFrame(e: TileEngine, tile: TileSize, progress: Float, accent: Long): Bitmap {
@@ -52,31 +52,8 @@ class PhoneTest {
         val back = TileEngine.render(c, e.scene(s, accent), s.settings, tile, w, h, Layer.BACK)
         val front = TileEngine.render(c, e.scene(s, accent), s.settings, tile, w, h, Layer.FRONT)
         val leaves = TileEngine.render(c, e.scene(s, accent), s.settings, tile, w, h, Layer.LEAVES)
-        val out = back.copy(Bitmap.Config.ARGB_8888, true)
-        val canvas = Canvas(out)
         val track = dotTrack(e.scene(s, accent), s.settings.look(), tile, s.glideFrom?.let { Instant.ofEpochMilli(it) }, Instant.ofEpochMilli(s.dotAt ?: 0))
-        val eased = 1f - (1f - progress).let { it * it * it }
-        if (track.isNotEmpty()) {
-            val t0 = track.first().t.toEpochMilli(); val t1 = track.last().t.toEpochMilli()
-            val t = t0 + ((t1 - t0) * eased).toLong()
-            val i = track.indexOfLast { it.t.toEpochMilli() <= t }.coerceAtLeast(0)
-            val a = track[i]; val b = track[minOf(i + 1, track.size - 1)]
-            val f = if (b.t == a.t) 0f else (t - a.t.toEpochMilli()).toFloat() / (b.t.toEpochMilli() - a.t.toEpochMilli())
-            val x = a.x + (b.x - a.x) * f; val y = a.y + (b.y - a.y) * f
-            // The dot as the handoff describes it: a halo (radial gradient), then the disc.
-            val r = dotRadius(tile) * px
-            val sun = PalisadesTokens.Colors.SUN.toInt()
-            val l = PalisadesTokens.Light
-            fun withAlpha(a: Float) = (sun and 0xFFFFFF) or ((a * 255).toInt() shl 24)
-            canvas.drawCircle(x * px, y * px, r * l.HALO_RADIUS, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = android.graphics.RadialGradient(x * px, y * px, r * l.HALO_RADIUS,
-                    intArrayOf(withAlpha(l.HALO_ALPHA), withAlpha(l.HALO_ALPHA * 0.45f), 0), floatArrayOf(0f, 0.35f, 1f), android.graphics.Shader.TileMode.CLAMP)
-            })
-            canvas.drawCircle(x * px, y * px, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = sun })
-        }
-        canvas.drawBitmap(front, 0f, 0f, null)
-        canvas.drawBitmap(leaves, 0f, -PalisadesTokens.Animation.LEAF_DRIFT_EPX * px * (1f - eased), null)
-        return out
+        return TileEngine.composeGlide(back, front, leaves, track, tile, px, progress)
     }
 
     @Test fun layersMakeTheFullPicture() {

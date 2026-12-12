@@ -87,12 +87,14 @@ class TileProviderTest {
     @Test fun noDotAfterTheCliffs() {
         now = LocalDateTime.of(2026, 12, 11, 17, 0).atZone(TileModel.zone).toInstant()
         provider().query(Uri.parse("$base/dot?size=large"), null, null, null, null)!!.use { assertEquals(0, it.count) }
+        provider().query(Uri.parse("$base/info"), null, null, null, null)!!.use { it.moveToFirst(); assertEquals(0, it.getInt(it.getColumnIndexOrThrow("glide_frames"))) }
+        expectMissing { provider().openFile(Uri.parse("$base/tile?size=wide&w=437&h=210&glide=1"), "r") }
     }
 
     /** wp-launcher docs/external-tiles.md section 2: the info row. */
     @Test fun infoRow() {
         provider().query(Uri.parse("$base/info"), null, null, null, null)!!.use { c ->
-            assertEquals(listOf("title", "version", "updated_at", "next_update_at", "sizes", "label"), c.columnNames.toList())
+            assertEquals(listOf("title", "version", "updated_at", "next_update_at", "sizes", "label", "glide_frames", "glide_ms", "glide_from"), c.columnNames.toList())
             assertEquals(1, c.count); c.moveToFirst()
             assertEquals("Palisades", c.getString(0))
             assertEquals(engine.state(now).first.version, c.getLong(1))
@@ -101,7 +103,42 @@ class TileProviderTest {
             assertEquals(LocalDateTime.of(2026, 12, 11, 15, 15), Instant.ofEpochMilli(c.getLong(3)).atZone(TileModel.zone).toLocalDateTime())
             assertEquals("medium,wide,large", c.getString(4))
             assertEquals(0, c.getInt(5))
+            assertEquals("first dot of the session: nothing to glide from", 0, c.getInt(6))
         }
+    }
+
+    /** ANI-01: the glide's pictures, from the previous quarter hour's picture to the new one. */
+    @Test fun glidePictures() {
+        val p = provider()
+        val first = engine.update().version
+        now = now.plusSeconds(15 * 60)
+        engine.update()
+        p.query(Uri.parse("$base/info"), null, null, null, null)!!.use { c ->
+            c.moveToFirst()
+            assertEquals(PalisadesTokens.Animation.GLIDE_FRAMES, c.getInt(c.getColumnIndexOrThrow("glide_frames")))
+            assertEquals(1500L, c.getLong(c.getColumnIndexOrThrow("glide_ms")))
+            assertEquals("starts from the picture shown before", first, c.getLong(c.getColumnIndexOrThrow("glide_from")))
+        }
+        fun open(q: String) = p.openFile(Uri.parse("$base/tile?size=wide&w=437&h=210$q"), "r").use { BitmapFactory.decodeFileDescriptor(it.fileDescriptor) }
+        val tile = open("")
+        val n = PalisadesTokens.Animation.GLIDE_FRAMES
+        val g1 = open("&glide=1"); val last = open("&glide=$n")
+        for (b in listOf(g1, last)) { assertEquals(437, b.width); assertEquals(210, b.height); assertEquals(255, b.getPixel(0, 0) ushr 24) }
+        fun differing(a: android.graphics.Bitmap, b: android.graphics.Bitmap): Int {
+            var d = 0
+            for (y in 0 until a.height) for (x in 0 until a.width) {
+                val p1 = a.getPixel(x, y); val p2 = b.getPixel(x, y)
+                if ((0..2).any { k -> kotlin.math.abs((p1 shr (8 * k) and 0xFF) - (p2 shr (8 * k) and 0xFF)) > 24 }) d++
+            }
+            return d
+        }
+        assertTrue("the last glide picture is the tile", differing(last, tile) < 437 * 210 / 200)
+        assertTrue("the first glide picture has the dot elsewhere", differing(g1, last) > 10)
+        expectMissing { p.openFile(Uri.parse("$base/tile?size=wide&w=437&h=210&glide=${n + 1}"), "r") }
+        // Cost at the S25's wide size (printed for the report; not a pass mark).
+        val t0 = System.nanoTime()
+        val files = engine.glide(engine.state(now).first, io.github.wotworth.palisades.ui.TileSize.WIDE, 696, 342, PalisadesTokens.Colors.ACCENT)
+        println("GLIDE-COST ms=${(System.nanoTime() - t0) / 1_000_000} kB=${files.sumOf { it.length() } / 1024} frames=${files.size}")
     }
 
     /** Section 2: exactly w x h, opaque, for every size the launcher may ask for. */

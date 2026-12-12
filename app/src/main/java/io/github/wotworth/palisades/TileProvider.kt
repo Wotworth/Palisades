@@ -24,6 +24,9 @@ import java.time.Instant
  * - `/info`: one row, [INFO_COLUMNS]: title, version, updated_at, next_update_at, sizes, label (0: the
  *   picture carries its own text line).
  * - `/tile?size=medium|wide|large&w=<px>&h=<px>`: the finished PNG, in the default green.
+ * - ANI-01, the glide (LAUNCHER-HANDOFF.md asks the launcher to play it): `/info` also gives
+ *   glide_frames, glide_ms and glide_from (the version the glide starts from); `/tile?...&glide=<k>`
+ *   (k = 1..glide_frames) is the k-th glide picture, the last one being the new tile.
  *
  * Also offered for a later launcher step (the ANI-01 glide, LAUNCHER-HANDOFF.md):
  * - `/state`: one row, [STATE_COLUMNS].
@@ -81,7 +84,14 @@ open class TileProvider : ContentProvider() {
             val h = uri.getQueryParameter("h")?.toIntOrNull()?.takeIf { it in l.PICTURE_MIN_PX..l.PICTURE_MAX_PX } ?: throw FileNotFoundException("h missing")
             val tile = size(uri)
             engine().remember(tile, w, h)
-            val file = engine().picture(current(), tile, w, h, PalisadesTokens.Colors.ACCENT, Layer.FULL)
+            val state = current()
+            uri.getQueryParameter("glide")?.let { g ->
+                val k = g.toIntOrNull() ?: throw FileNotFoundException("glide")
+                val frames = engine().glide(state, tile, w, h, PalisadesTokens.Colors.ACCENT)
+                val file = frames.getOrNull(k - 1) ?: throw FileNotFoundException("no glide picture $k")
+                return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+            }
+            val file = engine().picture(state, tile, w, h, PalisadesTokens.Colors.ACCENT, Layer.FULL)
             return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
         }
         if (uri.path != "/picture") throw FileNotFoundException("no such file")
@@ -112,7 +122,10 @@ open class TileProvider : ContentProvider() {
         val day = engine().days(s.date)[0]
         val next = TileModel.nextUpdate(Instant.ofEpochMilli(s.updatedAt), day, s.settings)  // when this picture next changes
         return MatrixCursor(INFO_COLUMNS).apply {
-            addRow(arrayOf<Any?>(context!!.getString(R.string.app_name), s.version, s.updatedAt, next.toEpochMilli(), Launcher.SIZES, 0))
+            // The glide is the same for every size: frames exist only if the dot has a track to move along.
+            val frames = engine().glideFrames(s, TileSize.WIDE)
+            addRow(arrayOf<Any?>(context!!.getString(R.string.app_name), s.version, s.updatedAt, next.toEpochMilli(), Launcher.SIZES, 0,
+                frames, if (frames > 0) PalisadesTokens.Animation.DURATION_MS else 0L, if (frames > 0) s.glideFromVersion else 0L))
         }
     }
 
@@ -154,6 +167,6 @@ open class TileProvider : ContentProvider() {
             "medium_epx", "wide_epx", "large_epx", "halo_radius", "halo_alpha",
         )
         val DOT_COLUMNS = arrayOf("t", "x_epx", "y_epx")
-        val INFO_COLUMNS = arrayOf("title", "version", "updated_at", "next_update_at", "sizes", "label")
+        val INFO_COLUMNS = arrayOf("title", "version", "updated_at", "next_update_at", "sizes", "label", "glide_frames", "glide_ms", "glide_from")
     }
 }
