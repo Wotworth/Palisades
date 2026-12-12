@@ -83,6 +83,14 @@ jobs:
           if [ -z "$alias" ]; then
             alias=$(keytool -list -v -keystore "$RUNNER_TEMP/release.p12" -storetype pkcs12 -storepass "$KEYSTORE_PASSWORD" | grep -oP '^Alias name: \K.*' | head -1)
           fi
+          # A KEY_ALIAS that isn't in the keystore (a typo on the tablet): use the keystore's only key instead.
+          if [ -n "$alias" ] && ! keytool -list -keystore "$RUNNER_TEMP/release.p12" -storetype pkcs12 -storepass "$KEYSTORE_PASSWORD" -alias "$alias" >/dev/null 2>&1; then
+            found=$(keytool -list -v -keystore "$RUNNER_TEMP/release.p12" -storetype pkcs12 -storepass "$KEYSTORE_PASSWORD" 2>/dev/null | grep -oP '^Alias name: \K.*' | head -1)
+            if [ -n "$found" ]; then
+              echo "::warning::KEY_ALIAS doesn't match the key's name, so the keystore's only key is used. You can fix or delete the KEY_ALIAS secret."
+              alias="$found"
+            fi
+          fi
           [ -n "$alias" ] || { echo "::error::Could not read the key. Check KEYSTORE_PASSWORD."; exit 1; }
           echo "KEY_ALIAS=$alias" >> "$GITHUB_ENV"
           # Palisades' key: 5736 characters of base64, 4302 bytes, SHA-256 1D:39:D8:...:F6:4E.
