@@ -23,9 +23,10 @@ accepted 11 Dec (direction d, solstice paths, forest trees, 0.5° tree line, gen
 
 ## Next
 
-1. Chris passes docs/LAUNCHER-HANDOFF.md to the launcher's session (the glide's launcher side).
-2. Chris installs v0.1.4 next to launcher v0.9.195 and runs the PH-1 report's phone steps, then the
-   handoff's glide steps once the launcher has them.
+1. The launcher's glide side is on wp-launcher main (tile contract 3, commit e1192a4, same column and
+   picture names as the app: glide_frames 20, glide_ms 1500, glide_from, &glide=k); its release is building.
+2. Chris installs Palisades v0.1.4 and the launcher's glide release, then runs the PH-1 report's phone
+   steps and the handoff's glide steps.
 
 ## Open questions
 
