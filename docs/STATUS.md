@@ -17,6 +17,8 @@ trees, 0.5° tree line, gentle animation).
   time-zone changes. The launcher passes no colour: the tile is green.
 - 12 Dec: the glide (ANI-01, Chris: "add the glide now"): the app draws 20 glide pictures per change;
   the launcher's side (playing them) is requested in docs/LAUNCHER-HANDOFF.md.
+- 12 Dec: launcher v0.9.195 makes the tile contract general (wp-launcher docs/tile-contract.md, version 2).
+  Palisades needs no change; it uses no faces (flip) and no count. The launcher has no glide yet.
 - 39 unit and screenshot tests pass in the session; release build (shrunk) builds. Report: docs/reports/PH-1.md.
 
 ## Next

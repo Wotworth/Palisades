@@ -8,8 +8,8 @@ publish the signed release.
 
 - **PH1-01** A standalone app, `io.github.wotworth.palisades`, that draws the tile picture for the launcher
   at the exact pixel size the launcher asks for, in Windows 10 green, with the same drawing code as the
-  mockups. It follows the launcher's own rules for outside-app tiles (wp-launcher v0.9.193,
-  `docs/external-tiles.md`); see [LAUNCHER-HANDOFF.md](../LAUNCHER-HANDOFF.md). Only wp-launcher (signed
+  mockups. It follows the launcher's tile contract (wp-launcher
+  `docs/tile-contract.md`, v0.9.195); see [LAUNCHER-HANDOFF.md](../LAUNCHER-HANDOFF.md). Only wp-launcher (signed
   with its release key) may read it.
 - **PH1-02** Fully offline. The day's Sun path and season are worked out once per date. While the Sun is up
   in the drawn path, the tile moves on each quarter hour of the clock, then once more just after the Sun goes
@@ -46,7 +46,7 @@ The glide as the app draws it for the launcher, 20 Oct 4:45 → 5:00 PM, at 0, 2
 
 ## What only the phone can show
 
-These need launcher v0.9.193 or later, and a Palisades release built by CI.
+These need launcher v0.9.195 or later, and a Palisades release built by CI.
 
 1. Install the Palisades APK from its release page. Open **Palisades** from the app list: the page should
    match the settings picture above. Flip each switch and pick each design: the preview changes at once.

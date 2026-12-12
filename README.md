@@ -8,7 +8,7 @@ the real Palisades cliff line, for a tile on the Windows 10 Mobile–style launc
 - Terrain horizon: tools/horizon/make_horizon.py → app/src/main/assets/horizon.csv
 - Elevation data: U.S. Geological Survey 3D Elevation Program (public domain). Font: Selawik (SIL OFL, SELAWIK-OFL.txt).
 - PH-1 app: the tile's picture provider, 15-minute updates, settings page; report docs/reports/PH-1.md.
-  It follows the launcher's outside-tile rules (wp-launcher v0.9.193, docs/external-tiles.md); see
+  It follows the launcher's tile contract (wp-launcher v0.9.195, docs/tile-contract.md); see
   docs/LAUNCHER-HANDOFF.md.
 
 ## Signing key (one-time, tablet browser)

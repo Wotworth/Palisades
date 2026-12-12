@@ -6,8 +6,8 @@ This file asks the launcher for one addition.
 
 ## Where things stand
 
-The Palisades app follows the launcher's tile contract (`docs/external-tiles.md`, kept by
-`docs/tile-contract.md` version 2):
+The Palisades app follows the launcher's tile contract (`docs/tile-contract.md`, version 2, launcher
+v0.9.195; it uses no faces and no count):
 - provider `io.github.wotworth.palisades.tile`, label "Palisades", the `TILE_PROVIDER` action;
 - `/info` with sizes `medium,wide,large` and `label` 0 (the picture carries its own line of times);
 - `/tile` at the exact size, opaque, in Windows 10 green;
