@@ -35,7 +35,5 @@ accepted 11 Dec (direction d, solstice paths, forest trees, 0.5° tree line, gen
 ## Known issues
 
 - Nothing has run on a phone.
-- The KEY_ALIAS secret doesn't match the key's name (a tablet typo); CI uses the keystore's only key and
-  warns. Harmless; Chris can delete or fix that secret.
 - Android may delay a quarter-hour update while the phone sleeps; the launcher rereads when Start is shown
   after the announced next-update time.
