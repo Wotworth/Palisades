@@ -21,6 +21,8 @@ accepted 11 Dec (direction d, solstice paths, forest trees, 0.5° tree line, gen
   Palisades needs no change; it uses no faces (flip) and no count. The launcher has no glide yet.
 - 39 unit and screenshot tests pass in the session; release build (shrunk) builds. Report: docs/reports/PH-1.md.
 
+- 13 Dec: snow more visible (whiter, fuller, drifts on the cliff top; full from 12 Dec).
+
 ## Next
 
 1. The launcher's glide side is on wp-launcher main (tile contract 3, commit e1192a4, same column and

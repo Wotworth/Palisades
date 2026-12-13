@@ -43,7 +43,7 @@ class SeasonsCloseupTest {
             "12 Oct: turning" to LocalDate.of(2027, 10, 12),
             "26 Oct: peak colour" to LocalDate.of(2027, 10, 26),
             "12 Nov: dropping" to LocalDate.of(2027, 11, 12),
-            "11 Dec: bare, first snow" to LocalDate.of(2026, 12, 11),
+            "5 Dec: bare, first snow" to LocalDate.of(2026, 12, 5),
         )
         val tile = TileSize.WIDE
         val tw = (tile.w * px).toInt(); val th = (tile.h * px).toInt()

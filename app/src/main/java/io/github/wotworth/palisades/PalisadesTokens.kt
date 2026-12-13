@@ -201,9 +201,12 @@ object PalisadesTokens {
         val FALLING_LEAVES = listOf(
             Triple(10, 5, 0.0), Triple(10, 25, 1.0), Triple(11, 12, 1.0), Triple(11, 22, 0.0),
         )
-        /** Snow on the trees and the talus (Chris, 11 Dec): from early December, full from Christmas to the end of February. */
+        /**
+         * Snow on the trees and the talus (Chris, 11 Dec): from the start of December, full from 12 December
+         * to the end of February (Chris, 13 Dec: "make the snow on the trees more visible").
+         */
         val SNOW = listOf(
-            Triple(12, 5, 0.0), Triple(12, 25, 1.0), Triple(2, 28, 1.0), Triple(3, 25, 0.0),
+            Triple(12, 1, 0.0), Triple(12, 12, 1.0), Triple(2, 28, 1.0), Triple(3, 25, 0.0),
         )
         /** Spring (Chris, 11 Dec): light green tips as the buds break, before the canopy fills in. */
         val TIPS = listOf(
@@ -293,8 +296,15 @@ object PalisadesTokens {
         /** Spring: share of the forest edge in pink blossom at its peak. */
         const val BLOSSOM_SHARE = 0.5f
         /** Winter: how white the snow makes the tree tops and the rest of the trees at full snow. */
-        const val SNOW_ON_TIPS = 0.95f
-        const val SNOW_ON_BODY = 0.3f
+        const val SNOW_ON_TIPS = 1f
+        const val SNOW_ON_BODY = 0.55f
+        /** Winter: the snow-covered top part of each tree at full snow (share of its height). */
+        const val SNOW_TIP_SHARE = 0.75f
+        /** Winter: how much of the distance haze the snow keeps (it is bright, so it reads through the haze). */
+        const val SNOW_HAZE = 0.15f
+        /** Winter: snow lying on the cliff top just below the trees, this deep in epx and this opaque at full snow. */
+        const val SNOW_LEDGE_EPX = 3f
+        const val SNOW_LEDGE_ALPHA = 0.75f
         /** Distance haze: tree, snow and leaf colours move this far toward the sky colour. */
         const val HAZE = 0.2f
         /** Snow on the talus at the cliffs' foot: a soft band this tall, this opaque at full snow. */

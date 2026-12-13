@@ -446,14 +446,25 @@ private fun DrawScope.drawCliffSeason(view: View, scene: TileScene, tile: TileSi
             if (pink > 0f) tip = mix(tip, argb(c.BLOSSOM_PINK), s.blossom * pink * (0.7f + 0.3f * hash01(i, 10)))
         }
         // Winter: snow on the trees, heaviest on the tops, in patches.
-        if (s.snow > 0.01f) {
-            val sn = s.snow * (0.55f + 0.45f * vnoise(uP * 1.7f, 11))
+        val sn = if (s.snow > 0.01f) s.snow * (0.7f + 0.3f * vnoise(uP * 1.7f, 11)) else 0f
+        if (sn > 0f) {
             tip = mix(tip, snow0, sn * Dec.SNOW_ON_TIPS)
             body = mix(body, snow0, sn * Dec.SNOW_ON_BODY)
+            // Snow lying on the cliff top under the trees: bright at the top, fading down the rock.
+            // Patchy: deep drifts in places, a thin dusting in others.
+            val ledge = Dec.SNOW_LEDGE_EPX * (0.25f + 0.75f * vnoise(uC * 0.9f, 12) * (0.7f + 0.3f * hash01(i, 13)))
+            val a = Dec.SNOW_LEDGE_ALPHA * sn
+            val snowLit = mix(snow0, sky, Dec.SNOW_HAZE)
+            drawRect(snowLit.copy(alpha = a), Offset(x - w / 2, ridge), Size(w, ledge * 0.4f))
+            drawRect(snowLit.copy(alpha = a * 0.6f), Offset(x - w / 2, ridge + ledge * 0.4f), Size(w, ledge * 0.3f))
+            drawRect(snowLit.copy(alpha = a * 0.25f), Offset(x - w / 2, ridge + ledge * 0.7f), Size(w, ledge * 0.3f))
         }
         drawRect(haze(body), Offset(x - w / 2, top), Size(w, ridge - top + 0.6f))
-        // The tips are nearer the light and catch less haze, so spring colour and snow read at tile size.
-        drawRect(mix(tip, sky, Dec.HAZE * 0.5f), Offset(x - w / 2, top), Size(w, hh * Dec.TIP_SHARE))
+        // The tips are nearer the light and catch less haze, so spring colour and snow read at tile size;
+        // snow covers more of the tree and keeps less haze still.
+        val tipShare = Dec.TIP_SHARE + (Dec.SNOW_TIP_SHARE - Dec.TIP_SHARE) * sn
+        val tipHaze = Dec.HAZE * 0.5f + (Dec.SNOW_HAZE - Dec.HAZE * 0.5f) * sn
+        drawRect(mix(tip, sky, tipHaze), Offset(x - w / 2, top), Size(w, hh * tipShare))
     }
 
     if (leaves) drawFallingLeaves(view, scene, tile, sky)
