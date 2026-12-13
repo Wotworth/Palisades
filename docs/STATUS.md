@@ -3,7 +3,8 @@
 **Phase:** PH-1 released; the build to test is v0.1.6 (13 Dec,
 https://github.com/Wotworth/Palisades/releases/tag/v0.1.6), signed with the Palisades key. Waiting for
 Chris's phone test. PH-0 accepted 11 Dec (direction d, solstice paths, forest trees, 0.5° tree line,
-gentle animation). Later builds on main draw the same tile as v0.1.6 until Chris chooses a version.
+gentle animation). Later builds on main draw the same tile as v0.1.6 until Chris chooses a version;
+the latest is v0.1.8 (13 Dec, commit 3292ccc, CI passed), which only adds the redrawn version 2 mockups' code.
 
 ## Done
 
