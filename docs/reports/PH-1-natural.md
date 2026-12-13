@@ -29,8 +29,8 @@ is in the numbered steps at the end; they replace the steps in [PH-1.md](PH-1.md
 - **PH1-04** With live updates off, version 2 shows one picture a day in mid-morning light: the cliffs
   sunlit, the path, the crossing ring and the times, no Sun.
 - Version 1's pictures are unchanged: none of its committed pictures changed when re-recorded (the
-  mockups, the provider's three sizes, its glide frames). Its one change in behaviour is the rule just
-  above.
+  mockups, the provider's three sizes, its glide frames). Its one change in behaviour is the one-step
+  rule for glides.
 - The launcher needs no change ([LAUNCHER-HANDOFF.md](../LAUNCHER-HANDOFF.md), first section).
 
 Three things I decided that you may want different:
@@ -94,7 +94,9 @@ over 1.5 seconds.
 
 One run of the whole suite in the session, with pictures re-recorded, after the last change:
 **65 tests, 0 failures, 0 errors, 0 skipped**. The shrunk release build builds (unsigned in the session).
-CI ran the suite before this build's last change too: v0.1.9, 63 tests then.
+CI then ran the same suite, built the release and published it as
+[v0.1.10](https://github.com/Wotworth/Palisades/releases/tag/v0.1.10). I downloaded that file and
+checked it: version 0.1.10, signed with the Palisades key.
 
 What those tests show, by behaviour:
 
@@ -164,9 +166,9 @@ Other figures:
 4. **How often Android lets the app run is not tested** (the conflict described near the top). While
    the phone sleeps, and for an app you seldom open, Android holds scheduled runs back. Then the tile is
    stale until you look: the launcher asks again when Start appears, the app draws one picture, and the
-   tile should catch up a second or two later. That catching up is tested in the session; how often it will be
-   needed on your phone is not. Samsung can also put apps you never open to sleep (Settings → Battery →
-   Background usage limits). Steps 13 and 14 show what really happens.
+   tile should catch up a second or two later. That catching up is tested in the session; how often it
+   will be needed on your phone is not. Samsung can also put apps you never open to sleep (Settings →
+   Battery → Background usage limits). Steps 13 and 14 show what really happens.
 5. The launcher's glide was built and tested with version 1's pictures. Version 2's are about a quarter
    bigger. I expect no difference, but only the phone shows it.
 6. The settings page's preview changes only when the new picture is drawn, a moment after the tap. The
@@ -183,13 +185,13 @@ You need launcher v0.9.197 or later (it plays the glide) and Palisades v0.1.10.
    from the app list. The page should match the first picture above: a **look** section on top with
    Natural colours in green, and the preview in natural colours for the time of day (at night, a dark
    sky with stars).
-2. On Start, add the Palisades tile if it isn't there: long-press an empty spot or a tile and pick the
-   launcher's add-tile entry. It shows the same picture as the preview, with today's times along the
-   bottom and no separate name. If the green tile was already on Start, it should have turned to natural
-   colours by itself after the update. If it hasn't within a minute, leave Start and come back, and tell
-   me that was needed.
-3. Resize the tile to medium, wide and large. Each should be sharp and fill the tile. A size it hasn't
-   shown before may take a moment.
+2. On Start, add the Palisades tile if it isn't there: press and hold an empty space and pick "add
+   Palisades tile" (the launcher pins it at medium size). It shows the same scene as the preview, with
+   today's times along the bottom and no separate name. If the green tile was already on Start, it
+   should have turned to natural colours by itself after the update. If it hasn't within a minute, leave
+   Start and come back, and tell me that was needed.
+3. In edit mode, use the resize button to go through medium, wide and large. Each should be sharp and
+   fill the tile. A size it hasn't shown before may take a moment.
 4. Tap the tile: the Palisades page opens. Choose **Tile colour**. Its name turns green at once, the
    preview follows in a moment, and Start shows the green tile of v0.1.6. Leave the page and open it
    again: still Tile colour. Choose **Natural colours** again.

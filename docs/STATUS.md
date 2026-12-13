@@ -2,10 +2,11 @@
 
 **Phase:** PH-1, waiting for Chris's phone test. Both looks are now in the app (GFX-08): version 2,
 natural colours, is the default and redraws every 15 minutes from first light until dark; version 1, the
-tile colour, draws as released in v0.1.6. The build to test is **v0.1.10** (13 Dec): pushed, CI not yet
-confirmed in this file. (v0.1.9, built by CI the same day, is the same without the one-step glide rule.)
-PH-0 accepted 11 Dec (direction d, solstice paths, forest trees, 0.5° tree line, gentle animation).
-Nothing has run on a phone.
+tile colour, draws as released in v0.1.6. The build to test is **v0.1.10** (13 Dec, commit 8c8d81f,
+https://github.com/Wotworth/Palisades/releases/tag/v0.1.10): CI passed (65 tests) and the release exists,
+signed with the Palisades key. (v0.1.9, built by CI the same day, is the same without the one-step glide
+rule.) PH-0 accepted 11 Dec (direction d, solstice paths, forest trees, 0.5° tree line, gentle
+animation). Nothing has run on a phone.
 
 ## Done
 
