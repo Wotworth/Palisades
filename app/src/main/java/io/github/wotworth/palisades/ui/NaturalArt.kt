@@ -132,13 +132,6 @@ internal fun DrawScope.drawNaturalTile(scene: TileScene, look: Look, tile: TileS
             if (look.belowCliffs) drawPolyline(day.path(day.centreCrossing, day.sunset).map { Offset(view.x(it.azimuth), view.y(it.elevation)) },
                 white.copy(alpha = K.PATH_BELOW_ALPHA), pathStroke, dash)
 
-            // DIR-D: the year's crossing points marked above the cliffs (December, the equinoxes, June).
-            if (look.direction == Direction.D) for (ref in listOf(scene.december, scene.equinox, scene.june)) {
-                val a = ref.pos(ref.centreCrossing).azimuth
-                val x = view.x(a); val y = view.y(scene.horizon.angleAt(a)) - treeHeight(view) - 2f
-                softLine(listOf(Offset(x, y), Offset(x, y - PalisadesTokens.HorizonCalendar.TICK_LENGTH)), white.copy(alpha = 0.7f * ink), 1f)
-            }
-
             // GFX-03: the crossing point; after the Sun has gone, a set marker (a half Sun on the cliff line).
             val cx = view.x(crossAz); val cy = view.y(day.skyline(crossAz))
             if (up) {

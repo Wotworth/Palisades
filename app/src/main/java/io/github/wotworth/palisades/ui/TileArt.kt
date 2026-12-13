@@ -260,14 +260,7 @@ fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, me
                     PathEffect.dashPathEffect(floatArrayOf(St.DASH_ON, St.DASH_OFF)))
             }
 
-            // DIR-D: the year's crossing points marked above the cliffs (December, the equinoxes, June).
-            if (look.direction == Direction.D) {
-                for (ref in listOf(scene.december, scene.equinox, scene.june)) {
-                    val az = ref.pos(ref.centreCrossing).azimuth
-                    val x = view.x(az); val y = view.y(scene.horizon.angleAt(az)) - treeHeight(view) - 2f
-                    drawLine(white.copy(alpha = 0.55f), Offset(x, y), Offset(x, y - PalisadesTokens.HorizonCalendar.TICK_LENGTH), 1f)
-                }
-            }
+            // DIR-D's tick marks for the year's crossing points were removed (Chris, 13 Dec).
 
             // The river: dark under the far shore, reflecting the sky nearer; the cliffs mirrored and fading;
             // faint ripples; a glitter path under the Sun while it shines on the water.

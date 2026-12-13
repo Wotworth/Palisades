@@ -97,8 +97,6 @@ object PalisadesTokens {
         const val AZ_FROM = 200.0
         const val AZ_TO = 314.0
         const val VERTICAL_EXAGGERATION = 2.0
-        /** Tick marks on the cliff line: the solstices and equinoxes' crossing points. */
-        const val TICK_LENGTH = 4f
     }
 
     // ---- Colours (VIS) ---------------------------------------------------------------------------

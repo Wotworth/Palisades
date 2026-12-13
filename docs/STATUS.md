@@ -3,7 +3,7 @@
 **Phase:** PH-1, Chris's phone test under way (13 Dec: he is doing the morning "Last redraw" check,
 step 8, that day). Both looks are in the app (GFX-08): version 2, natural colours, is the default and
 redraws every 15 minutes from first light until dark; version 1, the tile colour, draws as released in
-v0.1.6. The build under test is **v0.1.10** (13 Dec, commit 8c8d81f,
+v0.1.6. The build under test was **v0.1.10**; v0.1.11 (pushed 13 Dec) removes the dotted line and the ticks. v0.1.10's details: (13 Dec, commit 8c8d81f,
 https://github.com/Wotworth/Palisades/releases/tag/v0.1.10): CI passed (65 tests) and the release exists,
 signed with the Palisades key. (v0.1.9, built by CI the same day, is the same without the one-step glide
 rule.) Chris tests with Palisades' battery use set to **Unrestricted** (his choice, 13 Dec). PH-0
@@ -57,6 +57,10 @@ from the phone has come back yet.
   after it. The report's phone steps now start with a battery setup (Samsung's sleeping lists), steps 6
   and 12 to 14 are rewritten for Unrestricted, and step 15 (a look after 17 days) is new.
 
+- 13 Dec, v0.1.11 (Chris, from the phone: his first picture tile on Start): the white dotted line along
+  the cliff top (snow on the rock's top lip) and the three tick marks above the cliffs are removed. 65 tests
+  pass in the session; only pictures changed (the ticks, and the lip in version 2).
+
 ## Next
 
 1. Chris runs the phone steps at the end of docs/reports/PH-1-natural.md with launcher v0.9.197 or later
@@ -78,7 +82,10 @@ from the phone has come back yet.
 
 ## Open questions
 
-- Offered 13 Dec, unanswered: remove the three calendar ticks above the cliffs, or make them a setting.
+- Asked 13 Dec: Chris says the contours of the cliffs and trees don't match what he sees. Options put to
+  him: real treetops from USGS lidar (NJ 2014 and NY 2022 surveys cover the cliffs, reachable from the
+  session); drawing at true proportions (no 2x vertical stretch; he chose d's larger cliffs at PH-0); or
+  both. Also asked what differs, and for a photo from the waterfront.
 - Not confirmed, for the phone to answer: whether Samsung's Unrestricted setting alone keeps Palisades
   off its Sleeping and Deep sleeping lists (the report's battery setup, and steps 14 and 15).
 

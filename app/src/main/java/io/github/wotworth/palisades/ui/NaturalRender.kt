@@ -410,9 +410,10 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
             val brush = if (sn > 0.3f) snowC else lerp(lerp(bareC, greenDark, season.canopy), groundC, 0.3f) * 0.85f
             c = lerp(c, lit(brush, 1.1f, (0.25f + 0.75f * sinEl) * direct * (if (sun > 0f) 1f else 0.3f)), on * N.LEDGE_ALPHA)
         }
-        // The lip of soil (or snow) on top of the rock.
+        // The lip of soil on top of the rock. No snow on it: lit by the Sun, a snowy lip read as a white
+        // dotted line along the whole cliff top (Chris, 13 Dec).
         if (v > topV) {
-            val lip = lerp(lerp(groundC * 0.75f, greenDark * 0.8f, season.canopy * 0.6f), snowC, min(1f, sn * 1.2f))
+            val lip = lerp(groundC * 0.75f, greenDark * 0.8f, season.canopy * 0.6f)
             c = lerp(c, lit(lip, 1.1f, (0.3f + 0.7f * sinEl) * direct), smooth01((v - topV) / max(fy, 0.6f)) * (0.3f + 0.7f * smooth01((vnoise(u / 11f, 70) - 0.2f) / 0.3f)))
         }
         return c
