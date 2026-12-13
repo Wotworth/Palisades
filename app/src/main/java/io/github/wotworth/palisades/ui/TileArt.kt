@@ -234,7 +234,7 @@ fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, me
             drawCliffHaze(view, scene, tile, skyLow)
             drawCliffSeams(view, scene, tile)
 
-            if (look.seasonal) drawCliffSeason(view, scene, tile, sky, leaves = layer == Layer.FULL)
+            if (look.seasonal) drawCliffSeason(view, scene, tile, sky, cliff, leaves = layer == Layer.FULL)
             // Backlight: the treetops (or the bare ridge) catch the light near the Sun.
             drawRim(view, scene, tile, look.seasonal, glowAz, glow, glowColor)
 
@@ -390,7 +390,7 @@ private fun mix01(a: Float, b: Float, t: Float) = a + (b - a) * t
  * colour and a lighter tip. Trees leaf out, turn and drop their leaves in patches, not one by one.
  * Colours are muted and hazed toward the sky, as a forest looks from 2 km.
  */
-private fun DrawScope.drawCliffSeason(view: View, scene: TileScene, tile: TileSize, sky: Color, leaves: Boolean) {
+private fun DrawScope.drawCliffSeason(view: View, scene: TileScene, tile: TileSize, sky: Color, cliff: Color, leaves: Boolean) {
     val s = scene.season
     val c = PalisadesTokens.SeasonColors
     val h = treeHeight(view)
@@ -406,14 +406,8 @@ private fun DrawScope.drawCliffSeason(view: View, scene: TileScene, tile: TileSi
     val snow0 = argb(c.SNOW)
     val w = Dec.STRIP_EPX * 1.2f
 
-    // Snow on the talus at the foot of the cliffs.
-    if (s.snow > 0.02f) {
-        val yw = view.yWater.toFloat()
-        drawRect(
-            Brush.verticalGradient(0f to Color.Transparent, 1f to haze(snow0).copy(alpha = Dec.SNOW_FOOT_ALPHA * s.snow), startY = yw - Dec.SNOW_FOOT_EPX, endY = yw),
-            Offset(0f, yw - Dec.SNOW_FOOT_EPX), Size(tile.w, Dec.SNOW_FOOT_EPX),
-        )
-    }
+    val yw = view.yWater.toFloat()
+    val shade = mix(cliff, Color.Black, 0.15f)
 
     for (i in first..last) {
         val az = i * stripDeg
@@ -465,6 +459,35 @@ private fun DrawScope.drawCliffSeason(view: View, scene: TileScene, tile: TileSi
         val tipShare = Dec.TIP_SHARE + (Dec.SNOW_TIP_SHARE - Dec.TIP_SHARE) * sn
         val tipHaze = Dec.HAZE * 0.5f + (Dec.SNOW_HAZE - Dec.HAZE * 0.5f) * sn
         drawRect(mix(tip, sky, tipHaze), Offset(x - w / 2, top), Size(w, hh * tipShare))
+
+        // The wooded slope at the foot of the cliffs, along the far shore, in the cliffs' shade.
+        val ridgeDeg = scene.horizon.angleAt(az)
+        val slopeDeg = (ridgeDeg * Dec.SHORE_SHARE * (0.75f + 0.5f * vnoise(uP * 0.8f, 14)))
+            .coerceAtLeast(Dec.SHORE_MIN_DEG.toDouble()).coerceAtMost(maxOf(ridgeDeg * 0.8, 0.0))
+        if (slopeDeg > 0.05) {
+            val crown = h * (0.5f + 0.9f * vnoise(uC * 1.1f, 15) + fine * (hash01(i, 16) - 0.5f) * 2f)
+            val sTop = view.y(slopeDeg) - crown * 0.5f
+            if (sTop < yw) {
+                // Smoother than the skyline's strips (no strip-to-strip jitter), so the slope reads as a
+                // wooded mass, lit at the top and darker toward the water.
+                val smooth = tone(mix(bare0, foliage, leaf), (vnoise(uC, 6) - 0.5f) * 2f * Dec.STRIP_TONE_JITTER)
+                val sBody = if (sn > 0f) mix(smooth, snow0, sn * Dec.SNOW_ON_BODY) else smooth
+                val top0 = mix(mix(tip, shade, Dec.SHORE_SHADE * 0.6f), sky, tipHaze)
+                val mid = haze(mix(sBody, shade, Dec.SHORE_SHADE))
+                val foot = mix(mid, shade, Dec.SHORE_FOOT_SHADE)
+                val tipH = crown * tipShare
+                drawRect(top0, Offset(x - w / 2, sTop), Size(w, tipH))
+                drawRect(Brush.verticalGradient(0f to mid, 1f to foot, startY = sTop + tipH, endY = yw), Offset(x - w / 2, sTop + tipH), Size(w, (yw - sTop - tipH).coerceAtLeast(0f)))
+            }
+        }
+    }
+
+    // Snow on the ground at the foot of the cliffs, showing between the bare trees.
+    if (s.snow > 0.02f) {
+        drawRect(
+            Brush.verticalGradient(0f to Color.Transparent, 1f to haze(snow0).copy(alpha = Dec.SNOW_FOOT_ALPHA * s.snow), startY = yw - Dec.SNOW_FOOT_EPX, endY = yw),
+            Offset(0f, yw - Dec.SNOW_FOOT_EPX), Size(tile.w, Dec.SNOW_FOOT_EPX),
+        )
     }
 
     if (leaves) drawFallingLeaves(view, scene, tile, sky)

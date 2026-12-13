@@ -307,6 +307,17 @@ object PalisadesTokens {
         const val SNOW_LEDGE_ALPHA = 0.75f
         /** Distance haze: tree, snow and leaf colours move this far toward the sky colour. */
         const val HAZE = 0.2f
+        /**
+         * The wooded slope at the foot of the cliffs along the New Jersey shore (Chris, 13 Dec: "there are
+         * some trees on the waterfront as well"): its top is this share of the skyline's height above the
+         * water (varying a little), at least SHORE_MIN_DEG; it is in the cliffs' shade, so its colours move
+         * this far toward the cliff colour.
+         */
+        const val SHORE_SHARE = 0.35f
+        const val SHORE_MIN_DEG = 0.35f
+        const val SHORE_SHADE = 0.6f
+        /** The slope's trees darken this much more toward the water (deeper in the cliffs' shade). */
+        const val SHORE_FOOT_SHADE = 0.35f
         /** Snow on the talus at the cliffs' foot: a soft band this tall, this opaque at full snow. */
         const val SNOW_FOOT_EPX = 3f
         const val SNOW_FOOT_ALPHA = 0.22f
