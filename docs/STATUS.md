@@ -1,8 +1,9 @@
 # Status
 
-**Phase:** PH-1 released as v0.1.4 (12 Dec, https://github.com/Wotworth/Palisades/releases/tag/v0.1.4),
-signed with the Palisades key (checked: SHA-256 1D:39:...:F6:4E). Waiting for Chris's phone test. PH-0
-accepted 11 Dec (direction d, solstice paths, forest trees, 0.5° tree line, gentle animation).
+**Phase:** PH-1 released; the build to test is v0.1.6 (13 Dec,
+https://github.com/Wotworth/Palisades/releases/tag/v0.1.6), signed with the Palisades key. Waiting for
+Chris's phone test. PH-0 accepted 11 Dec (direction d, solstice paths, forest trees, 0.5° tree line,
+gentle animation). Later builds on main draw the same tile as v0.1.6 until Chris chooses a version.
 
 ## Done
 
@@ -23,17 +24,22 @@ accepted 11 Dec (direction d, solstice paths, forest trees, 0.5° tree line, gen
 
 - 13 Dec: snow more visible (whiter, fuller, drifts on the cliff top; full from 12 Dec); the wooded slope
   along the New Jersey shore at the cliffs' foot, with the seasons.
+- 13 Dec: "version 1" is the green look of v0.1.6. "Version 2" (natural colours: blue sky that follows the
+  Sun, the Palisades' rock, lit woods, mirroring river) is drawn as mockups only, beside version 1:
+  docs/reports/V2-natural-colours.md, pictures in mockups/v2. Not in the app. 44 tests pass in the session.
 
 ## Next
 
-1. The launcher's glide side is on wp-launcher main (tile contract 3, commit e1192a4, same column and
-   picture names as the app: glide_frames 20, glide_ms 1500, glide_from, &glide=k); its release is building.
-2. Chris installs Palisades v0.1.4 and the launcher's glide release, then runs the PH-1 report's phone
-   steps and the handoff's glide steps.
+1. Chris installs launcher v0.9.197 (it plays the glide) and Palisades v0.1.6, then runs the PH-1
+   report's phone steps and the handoff's glide steps.
+2. Chris chooses between version 1 and version 2 (below). Nothing is built for version 2 in the app until then.
 
 ## Open questions
 
-- None.
+- Which look (asked 13 Dec): keep version 1; switch to version 2; or both, chosen in the app's settings
+  (recommended, version 2 as the default). If version 2 goes in: redraw every 15 minutes from sunrise to
+  the end of dusk and once for the night (recommended), or keep today's afternoon-only updates.
+- Offered 13 Dec, unanswered: remove the three calendar ticks above the cliffs, or make them a setting.
 
 ## Known issues
 

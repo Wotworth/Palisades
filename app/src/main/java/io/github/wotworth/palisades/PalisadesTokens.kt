@@ -165,6 +165,185 @@ object PalisadesTokens {
         const val TEXT_SHADOW_BLUR = 1.5f
     }
 
+    /** One keyframe of the natural sky: the Sun's elevation and the sky's colours then (see [Natural.SKY]). */
+    class SkyKey(val el: Double, val top: Long, val mid: Long, val horizon: Long, val warm: Long, val warmth: Float)
+
+    /**
+     * Version 2, natural colours (Chris, 13 Dec: "more accurate colors, like blue for the sky and the
+     * real color of the Palisades ... not cartoon-y"). Drawn pixel by pixel (ui/NaturalArt.kt) and lit
+     * by where the Sun is: the cliffs face east, so they are sunlit in the morning and in their own
+     * shade, backlit, through the afternoon.
+     */
+    object Natural {
+        /**
+         * The sky by the Sun's elevation in degrees: high overhead, the middle heights, the horizon away
+         * from the Sun, the horizon toward the Sun, and how strong that warm band is (0..1).
+         */
+        val SKY = listOf(
+            SkyKey(-18.0, 0xFF050A18, 0xFF0A1429, 0xFF131E38, 0xFF131E38, 0f),
+            SkyKey(-12.0, 0xFF0A152E, 0xFF122046, 0xFF26345C, 0xFF50405E, 0.5f),
+            SkyKey(-6.0, 0xFF14264E, 0xFF30427A, 0xFF746E98, 0xFFCE7A5C, 0.9f),
+            SkyKey(-3.0, 0xFF223F7A, 0xFF5C6CA6, 0xFFB896A6, 0xFFF48E4E, 1f),
+            SkyKey(0.0, 0xFF2F5598, 0xFF7694C8, 0xFFD6C2C2, 0xFFFAAE60, 1f),
+            SkyKey(3.0, 0xFF3463AA, 0xFF78A2D4, 0xFFCEDAE6, 0xFFFBCB88, 0.95f),
+            SkyKey(6.0, 0xFF3368B0, 0xFF70A2D8, 0xFFC4D9EA, 0xFFFADCA6, 0.85f),
+            SkyKey(12.0, 0xFF2E68B4, 0xFF639CD8, 0xFFBCD6EC, 0xFFF7E8C8, 0.6f),
+            SkyKey(25.0, 0xFF2763B0, 0xFF5493D4, 0xFFB2D1EA, 0xFFF0EEE0, 0.4f),
+            SkyKey(60.0, 0xFF225CA8, 0xFF4D8CCE, 0xFFACCDE8, 0xFFE8ECE8, 0.25f),
+        )
+        /** The horizon's colour fades into the middle one over this many degrees; the top colour is reached at SKY_TOP_DEG. */
+        const val SKY_HORIZON_DEG = 5.5f
+        const val SKY_TOP_DEG = 36f
+        /** The warm band toward the Sun: its reach along the horizon and its height, in degrees; higher up it pales. */
+        const val WARM_REACH_DEG = 36f
+        const val WARM_HEIGHT_DEG = 7.5f
+        /** After sunset the glow arches this much higher; a little of the warmth runs all along the horizon; the band's strength. */
+        const val WARM_TWILIGHT_LIFT = 0.3f
+        const val WARM_TWILIGHT_WIDEN = 0.9f
+        const val WARM_ALL = 0.14f
+        const val WARM_GAIN = 1.4f
+        /** Higher up the warm band pales toward this light yellow. */
+        const val WARM_PALE_COLOR = 0xFFFFF2CCL
+        const val WARM_PALE = 0.75f
+        const val WARM_PALE_DEG = 8f
+        /** The glare around the Sun: its reach as a share of the tile width, and its strength. */
+        const val SUN_GLOW_W = 0.42f
+        const val SUN_GLOW = 0.85f
+        /** The Sun high in the sky and near the horizon; its disc's bloom (radius in dot radii, alpha). */
+        const val SUN_HIGH = 0xFFFFFCF0L
+        const val SUN_LOW = 0xFFFFD27AL
+        const val SUN_LOW_EL = 14.0
+        const val SUN_BLOOM_RADIUS = 3.4f
+        const val SUN_BLOOM_ALPHA = 0.6f
+        /** The glare spilling over the ridge in front of the Sun: radius as a share of the tile width, alpha. */
+        const val SPILL_W = 0.16f
+        const val SPILL_ALPHA = 0.42f
+        /** Night: one star per this many square epx, how bright; the city's glow down the river to the south. */
+        const val STAR_CELL_EPX = 9f
+        const val STAR_BRIGHT = 0.85f
+        const val CITY_GLOW = 0xFFB87E5CL
+        const val CITY_GLOW_AZ = 194.0
+        const val CITY_GLOW_REACH_DEG = 22f
+        const val CITY_GLOW_HEIGHT_DEG = 5f
+        const val CITY_GLOW_ALPHA = 0.34f
+        /** Fine grain: each pixel is rounded up or down at random, which hides the steps in smooth skies. */
+        const val GRAIN = true
+
+        /** Light: sunlight high and low, how much of it and of the sky's light a surface gets. */
+        const val SUNLIGHT_HIGH = 0xFFFFF4E2L
+        const val SUNLIGHT_LOW = 0xFFFFB26AL
+        const val LOW_SUN_EL = 16.0
+        const val DIRECT = 0.78f
+        const val DIRECT_FULL_EL = 7.0
+        const val AMBIENT = 0.43f
+        const val AMBIENT_TINT = 0.5f
+        const val NIGHT_FLOOR = 0.1f
+        /** The cliff face looks this way (degrees from north): east-south-east. */
+        const val FACE_AZ = 110.0
+        /** The Sun is "in the west" (in front of the viewer) from this azimuth, fully after this many degrees more. */
+        const val WEST_FROM_AZ = 195.0
+        const val WEST_SPAN_AZ = 35.0
+        /** Distance haze toward the horizon's colour: least nearer than NEAR, most at FAR; a little more near the water. */
+        const val HAZE_MIN = 0.12f
+        const val HAZE_MAX = 0.62f
+        const val HAZE_NEAR_M = 1500.0
+        const val HAZE_FAR_M = 7000.0
+        const val HAZE_LOW = 0.3f
+        /** Sunlight scattered in the air in front of the cliffs, toward the Sun: strength and reach in degrees. */
+        const val SCATTER = 0.3f
+        const val SCATTER_REACH_DEG = 16f
+        /** Backlight on the ridge's trees near the Sun: a bright rim, and light through the leaves. */
+        const val RIM = 0.75f
+        const val RIM_REACH_DEG = 10f
+        const val TRANSMIT = 0.3f
+
+        /** The Palisades' rock: weathered diabase (warm grey), rusty patches, columns and crevices. */
+        const val ROCK = 0xFF95877AL
+        const val ROCK_RUST = 0xFFA2714CL
+        const val RUST = 0.6f
+        const val RUST_PATCH_EPX = 12f
+        /** Columns this wide, with finer fluting, toned this much; dark crevices between them. */
+        const val COLUMN_EPX = 1.9f
+        const val FLUTE_EPX = 0.7f
+        const val COLUMN_TONE = 0.1f
+        const val FLUTE_TONE = 0.045f
+        const val CREVICE_DARK = 0.34f
+        const val ROCK_TOP_LIGHT = 0.16f
+        /** Buttresses and the gullies between them: how wide, and how far their sides turn from the face (degrees). */
+        const val BUTTRESS_EPX = 9f
+        const val BUTTRESS_TURN_DEG = 55f
+        const val GULLY_SHADE = 0.2f
+        /** Ledges on the rock face (brush, or snow in winter): how long they run, how often, how thick. */
+        const val LEDGE_EPX = 8f
+        const val LEDGE_GATE = 0.46f
+        const val LEDGE_THICK_EPX = 0.55f
+        const val LEDGE_ALPHA = 0.8f
+        /** Rock shows where the skyline stands at least this high (degrees); lower hills are all woods. */
+        const val ROCK_FROM_DEG = 1.5f
+        const val ROCK_FULL_DEG = 3.2f
+        /** The wooded talus slope under the rock: its share of the height, its mottling, its darker foot; open scree. */
+        const val SLOPE_SHARE = 0.46f
+        const val SLOPE_DEPTH = 0.2f
+        const val SCREE = 0.55f
+        /** One tree's crown on the slope, in epx; how much lighter its top is than its foot, and how dark the gaps between crowns. */
+        const val CROWN_W = 1.7f
+        const val CROWN_H = 1.4f
+        const val CROWN_LIGHT = 0.36f
+        const val CROWN_GAP = 0.3f
+        /** Bare woods: how much of the ground the twigs hide, and how much that varies in drifts. */
+        const val BARE_VEIL = 0.66f
+        const val BARE_DRIFT = 0.32f
+        /** Evergreens among the other trees: the share of the trees, how strongly they show, their colour. */
+        const val EVERGREEN_SHARE = 0.16f
+        const val EVERGREEN = 0.6f
+        const val EVERGREEN_COLOR = 0xFF34493AL
+        const val GROUND = 0xFF86694EL
+        const val SHORE_DEG = 0.14f
+        const val SHORE = 0xFF9A9288L
+        const val LAND_MIN_DEG = 0.1f
+        /** Trees: the fine strip (about one phone pixel), true colours, and the distance at which a tree is its full height. */
+        const val STRIP_EPX = 0.34f
+        const val BARE = 0xFF78655FL
+        const val SPRING_GREEN = 0xFF9DBA6AL
+        const val SUMMER_GREEN = 0xFF4C7438L
+        const val TREE_REF_M = 2000.0
+        /** Snow: its colour, how much of it lies on the bare trees, the rock and the ground of the slope. */
+        const val SNOW = 0xFFEEF3FCL
+        const val SNOW_GAIN = 1.12f
+        const val SNOW_ON_TREES = 0.42f
+        const val SNOW_ON_ROCK = 0.16f
+        const val SNOW_ON_SLOPE = 0.92f
+
+        /** The river: its own colour by day and at night, how much of it shows far and near, the cliffs' image in it. */
+        const val WATER_BODY = 0xFF3E5C68L
+        const val WATER_NIGHT = 0xFF060B16L
+        const val WATER_FAR_BODY = 0.2f
+        const val WATER_NEAR_BODY = 0.5f
+        const val WATER_REFLECT = 0.8f
+        const val WATER_SKY_LIFT = 3.5f
+        const val WATER_LANES = 0.1f
+        const val WATER_SHADOW = 0.12f
+        /** The Sun's (or the afterglow's) light smeared down the ruffled water: strength, width at the far shore, widening. */
+        const val WATER_GLOW = 0.55f
+        const val STREAK_W0 = 3f
+        const val STREAK_W = 0.55f
+        const val REFLECT_LEN = 0.82f
+        const val REFLECT_ALPHA = 0.8f
+        /** The glitter path under the Sun: how wide at the far shore and how fast it widens, how dense, how bright. */
+        const val GLITTER_SPREAD0 = 2.2f
+        const val GLITTER_SPREAD = 0.5f
+        const val GLITTER_DENSITY = 0.9f
+        const val GLITTER_SHEEN = 0.25f
+        const val ICE = 0xFFEEF3F8L
+        /** A soft darkening under the text line, for legibility: height in epx and strength at the bottom. */
+        const val TEXT_SCRIM_EPX = 22f
+        const val TEXT_SCRIM = 0.34f
+        /** A soft dark edge under the white paths and marks, so they read on a bright sky: colour, extra width, alpha. */
+        const val PATH_EDGE = 0xFF0A2548L
+        const val PATH_EDGE_EPX = 1.0f
+        const val PATH_EDGE_ALPHA = 0.07f
+    }
+
     object Strokes {
         const val PATH = 1.6f
         const val PATH_LARGE = 2.0f

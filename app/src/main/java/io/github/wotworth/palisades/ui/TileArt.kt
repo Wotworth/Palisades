@@ -58,6 +58,13 @@ enum class TileSize(val w: Float, val h: Float, val label: String) {
     LARGE(PalisadesTokens.Tile.LARGE, PalisadesTokens.Tile.LARGE, "large"),
 }
 
+/**
+ * The colours the picture is drawn in. [ACCENT] is version 1 (Chris, 13 Dec): the tile colour as the
+ * sky, everything else shades of it. [NATURAL] is version 2: a blue sky that changes through the day,
+ * the Palisades' own rock, real foliage and water colours, lit by where the Sun is (NaturalArt.kt).
+ */
+enum class Palette { ACCENT, NATURAL }
+
 /** What a direction shows. Phase 1's tile settings switch the last three (REQ PH1-04). */
 data class Look(
     val direction: Direction,
@@ -68,6 +75,7 @@ data class Look(
     /** SEA-05: the sky leans toward the season's tint. */
     val paletteShift: Boolean,
     val seasonal: Boolean = true,
+    val palette: Palette = Palette.ACCENT,
 ) {
     companion object {
         fun of(d: Direction) = when (d) {
@@ -134,14 +142,14 @@ internal class View(val azFrom: Double, val sx: Double, val sy: Double, val yWat
     fun az(x: Float) = azFrom + x / sx
 }
 
-private fun mix(a: Color, b: Color, t: Float) = Color(
+internal fun mix(a: Color, b: Color, t: Float) = Color(
     a.red + (b.red - a.red) * t, a.green + (b.green - a.green) * t, a.blue + (b.blue - a.blue) * t, a.alpha + (b.alpha - a.alpha) * t,
 )
 
-private fun argb(v: Long) = Color(v.toInt())
+internal fun argb(v: Long) = Color(v.toInt())
 
 /** A tiny stable hash in [0, 1) for scattering decorations at fixed places. */
-private fun hash01(i: Int, salt: Int): Float {
+internal fun hash01(i: Int, salt: Int): Float {
     var h = (i.toLong() * 374761393L + salt * 668265263L + Dec.SEED * 2246822519L) and 0xFFFFFFFFL
     h = ((h xor (h ushr 13)) * 1274126177L) and 0xFFFFFFFFL
     h = h xor (h ushr 16)
@@ -153,6 +161,7 @@ private fun hash01(i: Int, salt: Int): Float {
  * of this canvas, so the same code draws the launcher's tile at any screen size.
  */
 fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, measurer: TextMeasurer, layer: Layer = Layer.FULL) {
+    if (look.palette == Palette.NATURAL) { drawNaturalTile(scene, look, tile, measurer, layer); return }
     val u = size.width / tile.w
     val day = scene.day
     val season = scene.season
@@ -342,7 +351,7 @@ private fun DrawScope.drawRipples(tile: TileSize, yw: Float, white: Color) {
 }
 
 /** The glitter path: short bright dashes in a column under the Sun, widening toward the viewer. */
-private fun DrawScope.drawGlitter(tile: TileSize, yw: Float, gx: Float, glow: Float, glowColor: Color) {
+internal fun DrawScope.drawGlitter(tile: TileSize, yw: Float, gx: Float, glow: Float, glowColor: Color) {
     val bright = mix(glowColor, Color.White, 0.5f)
     var y = yw + 0.8f; var k = 0
     while (y < tile.h) {
@@ -360,17 +369,17 @@ private fun DrawScope.drawGlitter(tile: TileSize, yw: Float, gx: Float, glow: Fl
 }
 
 /** The drawn trees: TER-07's tree line on this view, times [treeScale], clamped in epx. */
-private fun treeHeight(view: View, treeScale: Float = drawScale) =
+internal fun treeHeight(view: View, treeScale: Float = drawScale) =
     (PalisadesTokens.Terrain.TREE_LINE_DEG * view.sy * treeScale).toFloat().coerceIn(Dec.TREE_MIN_EPX, Dec.TREE_MAX_EPX * treeScale)
 
 /** Mockup comparisons only: draw the trees this many times their true height (normally [Dec.TREE_DRAW_SCALE]). */
 @Volatile var drawScale: Float = Dec.TREE_DRAW_SCALE
 
 /** A colour a little lighter or darker (t in -1..1). */
-private fun tone(c: Color, t: Float) = if (t >= 0) mix(c, Color.White, t) else mix(c, Color.Black, -t)
+internal fun tone(c: Color, t: Float) = if (t >= 0) mix(c, Color.White, t) else mix(c, Color.Black, -t)
 
 /** Smooth value noise in [0, 1) along one axis: [u] in feature-size units, fixed for a given [salt]. */
-private fun vnoise(u: Float, salt: Int): Float {
+internal fun vnoise(u: Float, salt: Int): Float {
     val i = kotlin.math.floor(u).toInt()
     val f = u - i
     val t = f * f * (3 - 2 * f)
@@ -378,9 +387,9 @@ private fun vnoise(u: Float, salt: Int): Float {
     return a + (b - a) * t
 }
 
-private fun smooth01(v: Float): Float { val x = v.coerceIn(0f, 1f); return x * x * (3 - 2 * x) }
+internal fun smooth01(v: Float): Float { val x = v.coerceIn(0f, 1f); return x * x * (3 - 2 * x) }
 
-private fun mix01(a: Float, b: Float, t: Float) = a + (b - a) * t
+internal fun mix01(a: Float, b: Float, t: Float) = a + (b - a) * t
 
 /**
  * SEA-01..SEA-03 on the cliff top (Chris, 11 Dec: snow on the trees in winter, fall colours in the fall,
@@ -494,7 +503,7 @@ private fun DrawScope.drawCliffSeason(view: View, scene: TileScene, tile: TileSi
 }
 
 /** SEA-01 fall: a few falling leaves in front of the cliffs, tiny specks of the fall colours. */
-private fun DrawScope.drawFallingLeaves(view: View, scene: TileScene, tile: TileSize, sky: Color) {
+internal fun DrawScope.drawFallingLeaves(view: View, scene: TileScene, tile: TileSize, sky: Color) {
     val s = scene.season
     val c = PalisadesTokens.SeasonColors
     fun ridge(x: Float) = view.y(scene.horizon.angleAt(view.az(x)))
@@ -547,7 +556,7 @@ private fun DrawScope.drawCliffSeams(view: View, scene: TileScene, tile: TileSiz
     }
 }
 
-private fun DrawScope.drawPolyline(pts: List<Offset>, color: Color, width: Float, effect: PathEffect? = null) {
+internal fun DrawScope.drawPolyline(pts: List<Offset>, color: Color, width: Float, effect: PathEffect? = null) {
     if (pts.size < 2) return
     val p = Path().apply { moveTo(pts[0].x, pts[0].y); for (i in 1 until pts.size) lineTo(pts[i].x, pts[i].y) }
     drawPath(p, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = effect))
@@ -556,7 +565,7 @@ private fun DrawScope.drawPolyline(pts: List<Offset>, color: Color, width: Float
 private val TIME = DateTimeFormatter.ofPattern("h:mm")
 
 /** TXT-01: the times line, white, Selawik Regular 12 epx at the launcher's label place. */
-private fun DrawScope.drawTimes(scene: TileScene, tile: TileSize, measurer: TextMeasurer, white: Color) {
+internal fun DrawScope.drawTimes(scene: TileScene, tile: TileSize, measurer: TextMeasurer, white: Color) {
     val behind = TIME.format(scene.day.behindCliffs.atZone(scene.zone))
     val sunset = TIME.format(scene.day.sunset.atZone(scene.zone))
     val candidates = listOf(
