@@ -4,7 +4,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -42,12 +44,46 @@ internal fun DrawScope.drawNaturalSun(c: Offset, r: Float, el: Double) {
         center = c, radius = r * 1.12f), r * 1.12f, c)
 }
 
-/** GFX-01..GFX-07, SEA-01..SEA-05 in natural colours: the same picture and layers as [drawPalisadesTile]. */
-internal fun DrawScope.drawNaturalTile(scene: TileScene, look: Look, tile: TileSize, measurer: TextMeasurer, layer: Layer) {
+/** The picture's size in pixels for a canvas [width] pixels wide: the tile's own shape, whatever the canvas's height. */
+private fun pixels(tile: TileSize, width: Float) = Pair(width.roundToInt().coerceAtLeast(1), (tile.h * (width / tile.w)).roundToInt().coerceAtLeast(1))
+
+/**
+ * Version 2's cliffs, woods and river for [scene], [width] pixels wide: the slow part of a picture, see-through
+ * where the sky shows. ANI-01: the glide works it out for its first and last moments only and blends between.
+ */
+fun naturalLand(scene: TileScene, look: Look, tile: TileSize, width: Int): ImageBitmap {
+    val (w, h) = pixels(tile, width.toFloat())
+    return NaturalRender(scene, look, tile, viewFor(scene, look, tile), w, h, w / tile.w).frontImage()
+}
+
+/** Two pictures of the same size blended: [t] of the way from [a] to [b]. */
+fun blendImages(a: ImageBitmap, b: ImageBitmap, t: Float): ImageBitmap {
+    val n = a.width * a.height
+    val pa = IntArray(n); val pb = IntArray(n)
+    a.readPixels(pa); b.readPixels(pb)
+    val k = (t.coerceIn(0f, 1f) * 256f).roundToInt()
+    for (i in 0 until n) {
+        val x = pa[i]; val y = pb[i]
+        if (x == y) continue
+        var out = 0
+        var shift = 0
+        while (shift < 32) {
+            val cx = (x ushr shift) and 0xFF; val cy = (y ushr shift) and 0xFF
+            out = out or (((cx * 256 + (cy - cx) * k + 128) shr 8) shl shift)
+            shift += 8
+        }
+        pa[i] = out
+    }
+    return android.graphics.Bitmap.createBitmap(pa, a.width, a.height, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
+}
+
+/** GFX-01..GFX-08, SEA-01..SEA-05 in natural colours: the same picture and layers as [drawPalisadesTile]. */
+internal fun DrawScope.drawNaturalTile(scene: TileScene, look: Look, tile: TileSize, measurer: TextMeasurer, layer: Layer, land: ImageBitmap? = null) {
     val u = size.width / tile.w
     val day = scene.day
     val view = viewFor(scene, look, tile)
-    val render = NaturalRender(scene, look, tile, view, size.width.roundToInt().coerceAtLeast(1), (tile.h * u).roundToInt().coerceAtLeast(1), u)
+    val (pw, ph) = pixels(tile, size.width)
+    val render = NaturalRender(scene, look, tile, view, pw, ph, u)
     val back = layer == Layer.FULL || layer == Layer.BACK
     val front = layer == Layer.FULL || layer == Layer.FRONT
     val white = argb(K.TEXT)
@@ -78,7 +114,7 @@ internal fun DrawScope.drawNaturalTile(scene: TileScene, look: Look, tile: TileS
         }
     }
     if (!front) return
-    drawImage(render.frontImage())
+    drawImage(land ?: render.frontImage())
     scale(u, u, pivot = Offset.Zero) {
         clipRect(0f, 0f, tile.w, tile.h) {
             val yw = view.yWater.toFloat()

@@ -2,6 +2,7 @@ package io.github.wotworth.palisades
 
 import io.github.wotworth.palisades.ui.Direction
 import io.github.wotworth.palisades.ui.Look
+import io.github.wotworth.palisades.ui.Palette
 import io.github.wotworth.palisades.ui.TileScene
 import io.github.wotworth.palisades.ui.pathStart
 import java.time.Instant
@@ -14,26 +15,40 @@ data class TileSettings(
     val solsticePaths: Boolean = true,
     val seasonal: Boolean = true,
     val live: Boolean = true,
+    /** GFX-08 (Chris, 13 Dec): version 2, natural colours, is the default; version 1 is the tile colour. */
+    val palette: Palette = Palette.NATURAL,
 ) {
-    /** The direction's look with the two switches applied. */
-    fun look(): Look = Look.of(direction).copy(solsticePaths = solsticePaths, seasonal = seasonal)
+    val natural: Boolean get() = palette == Palette.NATURAL
+
+    /** The direction's look with the switches applied. */
+    fun look(): Look = Look.of(direction).copy(solsticePaths = solsticePaths, seasonal = seasonal, palette = palette)
 }
 
 /**
  * PH1-02: what the tile shows now. The picture only changes when [date], [slot] or [settings]
  * change, so the launcher reloads it at most every quarter hour.
  *
- * - [slot] "day": live updates off; the path and crossing, no dot.
+ * Both versions:
+ * - [slot] "day": live updates off; the path and crossing, no Sun.
+ *
+ * Version 1 (the tile colour), whose picture only changes while the Sun's dot moves:
  * - "before": before the drawn path starts; the path and crossing, no dot yet.
  * - "dot-N": the N-th quarter hour of the day while the Sun is up in the drawn path; the dot at [dotAt].
  * - "set": the Sun has gone behind the Palisades; the set marker, no dot.
+ *
+ * Version 2 (natural colours), whose sky and light change all day:
+ * - "night-am", "night-pm": the Sun more than 18 degrees down, before dawn or after dusk: one night
+ *   picture each (the evening's has the set marker).
+ * - "sky-N": the N-th quarter hour from first light until the Sun goes behind the Palisades; the
+ *   light, and the Sun when it is in view, as at [dotAt].
+ * - "dusk-N": the same from then until dark, with the set marker.
  */
 data class TileState(
     val date: LocalDate,
     val slot: String,
-    /** Epoch ms of the dot shown (the time of this quarter hour's update); null without a dot. */
+    /** Epoch ms of the moment shown (the time of this quarter hour's update); null when the picture has none. */
     val dotAt: Long?,
-    /** ANI-01: epoch ms of the dot shown before this one (same day), for the glide; null: no glide. */
+    /** ANI-01: epoch ms of the moment shown before this one (same day), for the glide; null: no glide. */
     val glideFrom: Long?,
     val settings: TileSettings,
     val updatedAt: Long,
@@ -48,8 +63,8 @@ data class TileState(
      * settings), or null without a glide. The launcher plays the glide only from that picture.
      */
     val glideFromVersion: Long? get() = glideFrom?.let { from ->
-        val slot = "dot-" + Instant.ofEpochMilli(from).atZone(TileModel.zone).toLocalTime().toSecondOfDay() / (PalisadesTokens.Live.UPDATE_MINUTES * 60)
-        TileState(date, slot, from, null, settings, 0).version
+        val quarter = Instant.ofEpochMilli(from).atZone(TileModel.zone).toLocalTime().toSecondOfDay() / (PalisadesTokens.Live.UPDATE_MINUTES * 60)
+        TileState(date, (if (settings.natural) "sky-" else "dot-") + quarter, from, null, settings, 0).version
     }
 }
 
@@ -57,48 +72,84 @@ data class TileState(
 object TileModel {
     val zone: ZoneId = ZoneId.of(PalisadesTokens.Viewpoint.ZONE)
     private val quarterS = PalisadesTokens.Live.UPDATE_MINUTES * 60
+    private const val NIGHT_EL = PalisadesTokens.Natural.NIGHT_EL
 
     fun dateAt(now: Instant): LocalDate = now.atZone(zone).toLocalDate()
+
+    private fun quarter(now: Instant) = now.atZone(zone).toLocalTime().toSecondOfDay() / quarterS
 
     /** The slot for [now] (see [TileState]). */
     fun slot(now: Instant, day: SunDay, s: TileSettings): String = when {
         !s.live -> "day"
+        s.natural -> when {
+            day.pos(now).elevation < NIGHT_EL -> if (now.isBefore(day.solarNoon)) "night-am" else "night-pm"
+            now.isBefore(day.behindCliffs) -> "sky-" + quarter(now)
+            else -> "dusk-" + quarter(now)
+        }
         now.isBefore(pathStart(day, s.direction)) -> "before"
-        now.isBefore(day.behindCliffs) -> "dot-" + now.atZone(zone).toLocalTime().toSecondOfDay() / quarterS
+        now.isBefore(day.behindCliffs) -> "dot-" + quarter(now)
         else -> "set"
     }
 
+    /** The Sun moves in these slots, so the tile can glide from one to the next. */
+    private fun moving(slot: String) = slot.startsWith("dot-") || slot.startsWith("sky-")
+
     /**
      * The state at [now], given the one shown before ([previous]): unchanged while the slot is the same;
-     * otherwise a new one, gliding from the previous dot if there was one today.
+     * otherwise a new one, gliding from the previous moment if the Sun was up then too, today, with the
+     * same settings.
      */
     fun next(previous: TileState?, now: Instant, day: SunDay, s: TileSettings): TileState {
         val slot = slot(now, day, s)
         val candidate = TileState(day.date, slot, null, null, s, now.toEpochMilli())
         if (candidate.sameShowing(previous)) return previous!!
-        val dot = slot.startsWith("dot-")
-        val from = previous?.takeIf { dot && it.date == day.date && it.dotAt != null && it.settings.direction == s.direction }?.dotAt
-        return candidate.copy(dotAt = if (dot) now.toEpochMilli() else null, glideFrom = from)
+        val timed = moving(slot) || slot.startsWith("dusk-")
+        val from = previous?.takeIf { moving(slot) && moving(it.slot) && it.date == day.date && it.dotAt != null && it.settings == s }?.dotAt
+        return candidate.copy(dotAt = if (timed) now.toEpochMilli() else null, glideFrom = from)
     }
 
-    /** When the tile next needs a look: the path's start, the next quarter hour, just after the Sun goes behind, or after midnight. */
+    /**
+     * When the tile next needs a look. Version 1: the path's start, the next quarter hour, just after
+     * the Sun goes behind, or after midnight. Version 2: first light, then every quarter hour (and just
+     * after the Sun goes behind) until dark, then after midnight.
+     */
     fun nextUpdate(now: Instant, day: SunDay, s: TileSettings): Instant {
         val midnight = day.date.plusDays(1).atStartOfDay(zone).toInstant().plusSeconds(PalisadesTokens.Live.AFTER_MIDNIGHT_S)
         if (!s.live) return midnight
+        val sod = now.atZone(zone).toLocalTime().toSecondOfDay().toLong()
+        val quarter = now.plusSeconds(quarterS - sod % quarterS)
+        val afterBehind = day.behindCliffs.plusSeconds(PalisadesTokens.Live.AFTER_BEHIND_S)
+        if (s.natural) {
+            if (day.pos(now).elevation < NIGHT_EL) return if (now.isBefore(day.solarNoon)) firstLight(now, day) else midnight
+            return minOf(quarter, if (now.isBefore(afterBehind)) afterBehind else midnight)
+        }
         val start = pathStart(day, s.direction)
         if (now.isBefore(start)) return start
-        val afterBehind = day.behindCliffs.plusSeconds(PalisadesTokens.Live.AFTER_BEHIND_S)
-        if (now.isBefore(afterBehind)) {
-            val sod = now.atZone(zone).toLocalTime().toSecondOfDay().toLong()
-            val quarter = now.plusSeconds(quarterS - sod % quarterS)
-            return minOf(quarter, afterBehind)
-        }
+        if (now.isBefore(afterBehind)) return minOf(quarter, afterBehind)
         return midnight
+    }
+
+    /** Version 2: the minute before noon in which the Sun comes within 18 degrees of the horizon (the start of dawn). */
+    private fun firstLight(now: Instant, day: SunDay): Instant {
+        var t = now.plusSeconds(60 - now.epochSecond % 60)
+        while (t.isBefore(day.solarNoon) && day.pos(t).elevation < NIGHT_EL) t = t.plusSeconds(60)
+        return t
     }
 
     /** The picture's scene for [state]. */
     fun scene(state: TileState, day: SunDay, june: SunDay, december: SunDay, equinox: SunDay, accent: Long, now: Instant): TileScene {
         val dot = state.dotAt?.let { Instant.ofEpochMilli(it) }
+        if (state.settings.natural) {
+            // Version 2's light comes from the moment shown. Night is one picture, taken well inside it;
+            // with live updates off it is a mid-morning light, the cliffs lit and no Sun in view.
+            val start = day.date.atStartOfDay(zone).toInstant()
+            val t = dot ?: when (state.slot) {
+                "night-am" -> start.plusSeconds(60)
+                "night-pm" -> start.plusSeconds(86_400 - 60)
+                else -> day.solarNoon.minusSeconds((PalisadesTokens.Natural.STILL_BEFORE_NOON_H * 3600).toLong())
+            }
+            return TileScene(day = day, now = t, horizon = day.horizon, june = june, december = december, equinox = equinox, accent = accent, live = state.slot != "day")
+        }
         return TileScene(
             day = day,
             now = dot ?: now,

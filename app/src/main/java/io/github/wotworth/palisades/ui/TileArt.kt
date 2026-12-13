@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shadow
@@ -106,11 +107,15 @@ class TileScene(
     /** Ease-out (cubic): quick start, gentle stop. */
     val eased: Float get() = 1f - (1f - progress.coerceIn(0f, 1f)).let { it * it * it }
     /** Where the Sun dot is drawn: gliding from the last refresh's time to now. */
-    val dotTime: Instant get() = animFrom?.let { Instant.ofEpochMilli(it.toEpochMilli() + ((now.toEpochMilli() - it.toEpochMilli()) * eased).toLong()) } ?: now
+    val dotTime: Instant get() = animFrom?.takeIf { progress < 1f }?.let { Instant.ofEpochMilli(it.toEpochMilli() + ((now.toEpochMilli() - it.toEpochMilli()) * eased).toLong()) } ?: now
     val season: SeasonLook = SeasonLook.of(day.date)
     val zone: ZoneId = day.zone
-    /** GFX-04: the Sun is drawn (and the crossing is a ring, not a set marker) at [t]. */
-    fun sunUp(t: Instant): Boolean = !live || (t.isAfter(day.solarNoon.minusSeconds(6 * 3600)) && t.isBefore(day.behindCliffs))
+    /** GFX-04: the Sun is drawn (and the crossing is a ring, not a set marker) at [t]: any time today before it goes behind the cliffs. */
+    fun sunUp(t: Instant): Boolean = !live || (!t.isBefore(day.date.atStartOfDay(zone).toInstant()) && t.isBefore(day.behindCliffs))
+
+    /** The same scene at another moment; ANI-01: gliding there from [from], [progress] of the way. */
+    fun at(now: Instant, from: Instant? = null, progress: Float = 1f) =
+        TileScene(day, now, horizon, june, december, equinox, accent, from, progress, live)
 }
 
 /**
@@ -157,11 +162,12 @@ internal fun hash01(i: Int, salt: Int): Float {
 }
 
 /**
- * GFX-01..GFX-07, SEA-01..SEA-05: draws the tile. All sizes are in epx and scaled by the pixels per epx
- * of this canvas, so the same code draws the launcher's tile at any screen size.
+ * GFX-01..GFX-08, SEA-01..SEA-05: draws the tile. All sizes are in epx and scaled by the pixels per epx
+ * of this canvas, so the same code draws the launcher's tile at any screen size. [land] is version 2's
+ * cliffs and river worked out earlier ([naturalLand]), for the glide's pictures.
  */
-fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, measurer: TextMeasurer, layer: Layer = Layer.FULL) {
-    if (look.palette == Palette.NATURAL) { drawNaturalTile(scene, look, tile, measurer, layer); return }
+fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, measurer: TextMeasurer, layer: Layer = Layer.FULL, land: ImageBitmap? = null) {
+    if (look.palette == Palette.NATURAL) { drawNaturalTile(scene, look, tile, measurer, layer, land); return }
     val u = size.width / tile.w
     val day = scene.day
     val season = scene.season

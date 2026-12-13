@@ -1,10 +1,13 @@
 package io.github.wotworth.palisades
 
 import io.github.wotworth.palisades.ui.Direction
+import io.github.wotworth.palisades.ui.Palette
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -15,7 +18,9 @@ class TileModelTest {
     private val zone = TileModel.zone
     private val date = LocalDate.of(2026, 12, 11)
     private val day = Fixtures.day(2026, 12, 11)
-    private val on = TileSettings()
+    /** Version 1 (the tile colour), whose rules the first tests check; [v2] is version 2, the default. */
+    private val on = TileSettings(palette = Palette.ACCENT)
+    private val v2 = TileSettings()
     private fun at(h: Int, m: Int, s: Int = 0): Instant = LocalDateTime.of(2026, 12, 11, h, m, s).atZone(zone).toInstant()
 
     @Test fun slotsThroughTheDay() {
@@ -96,5 +101,107 @@ class TileModelTest {
         assertTrue(TileModel.scene(set, day, jun, dec, eq, 0xFF0050EF, at(17, 0)).let { it.live && !it.sunUp(it.now) })
         val before = TileModel.next(null, at(9, 0), day, on)
         assertTrue(!TileModel.scene(before, day, jun, dec, eq, 0xFF0050EF, at(9, 0)).live)
+    }
+
+    // ---- GFX-08, PH1-02 for version 2 (Chris, 13 Dec): natural colours are the default, redrawn every
+    // 15 minutes from first light until dark, and once for the night.
+
+    @Test fun naturalIsTheDefault() {
+        assertEquals(Palette.NATURAL, TileSettings().palette)
+        assertEquals(Palette.NATURAL, TileSettings().look().palette)
+        assertEquals(PalisadesTokens.Natural.SKY.first().el, PalisadesTokens.Natural.NIGHT_EL, 0.0)
+    }
+
+    @Test fun naturalSlotsThroughTheDay() {
+        assertEquals("night-am", TileModel.slot(at(3, 0), day, v2))
+        assertEquals("sky-24", TileModel.slot(at(6, 10), day, v2))       // dawn: the Sun about 11 degrees down
+        assertEquals("sky-40", TileModel.slot(at(10, 5), day, v2))
+        assertEquals("sky-60", TileModel.slot(at(15, 7), day, v2))
+        assertEquals("dusk-64", TileModel.slot(day.behindCliffs.plusSeconds(1), day, v2))   // 4:01 PM
+        assertEquals("dusk-69", TileModel.slot(at(17, 20), day, v2))     // the Sun about 9 degrees down
+        assertEquals("night-pm", TileModel.slot(at(19, 0), day, v2))
+        assertEquals("day", TileModel.slot(at(15, 7), day, v2.copy(live = false)))
+    }
+
+    /** Every look of one day, from just after midnight to just after the next. */
+    private fun looks(d: SunDay, s: TileSettings): List<Instant> {
+        val end = d.date.plusDays(1).atStartOfDay(zone).toInstant()
+        var t = d.date.atStartOfDay(zone).toInstant().plusSeconds(60)
+        val out = mutableListOf<Instant>()
+        while (t.isBefore(end)) { t = TileModel.nextUpdate(t, d, s); out += t }
+        return out
+    }
+
+    @Test fun naturalUpdatesFromFirstLightUntilDark() {
+        val looks = looks(day, v2)
+        // First light: the minute the Sun comes within 18 degrees of the horizon, 5:32 AM on 11 Dec.
+        val first = looks.first()
+        assertTrue(first.isBefore(day.solarNoon))
+        assertEquals(-18.0, day.pos(first).elevation, 0.2)
+        // From then every quarter hour of the clock, and once just after the Sun goes behind the cliffs, until dark.
+        val dark = looks.first { it.isAfter(day.solarNoon) && day.pos(it).elevation < -18.0 }
+        val lit = looks.filter { !it.isAfter(dark) }
+        lit.zipWithNext().forEach { (a, b) -> assertTrue("$a to $b", Duration.between(a, b).seconds in 1..900) }
+        assertTrue(lit.drop(1).all { it.atZone(zone).minute % 15 == 0 || it == day.behindCliffs.plusSeconds(PalisadesTokens.Live.AFTER_BEHIND_S) })
+        assertTrue(day.behindCliffs.plusSeconds(PalisadesTokens.Live.AFTER_BEHIND_S) in lit)
+        assertTrue("dark by the quarter hour after the Sun is 18 degrees down", day.pos(dark.minusSeconds(900)).elevation >= -18.0)
+        // Night is one picture: nothing more until just after midnight.
+        assertEquals(dark, looks[looks.size - 2])
+        assertEquals(LocalDateTime.of(2026, 12, 12, 0, 1).atZone(zone).toInstant(), looks.last())
+        // And every look before midnight shows something new.
+        var state: TileState? = null
+        val versions = looks.dropLast(1).map { t -> TileModel.next(state, t, day, v2).also { state = it }.version }
+        assertEquals(versions.size, versions.toSet().size)
+
+        val june = Fixtures.day(2027, 6, 21)
+        val summer = looks(june, v2)
+        val time = java.time.format.DateTimeFormatter.ofPattern("h:mm a")
+        fun line(d: SunDay, l: List<Instant>) = "${d.date}: ${l.size} looks, first light ${time.format(l.first().atZone(zone))}, dark ${time.format(l[l.size - 2].atZone(zone))}"
+        println("NATURAL-UPDATES ${line(day, looks)}; ${line(june, summer)}; version 1: ${looks(day, on).size} and ${looks(june, on).size}")
+        assertEquals(54, looks.size)     // 5:32 AM, the quarter hours 5:45 AM to 6:15 PM (51), 4:01:29 PM, 12:01 AM
+        assertEquals(81, summer.size)    // 3:16 AM, the quarter hours 3:30 AM to 10:45 PM (78), 8:07:36 PM, 12:01 AM
+    }
+
+    @Test fun naturalGlidesOnlyWhileTheSunMoves() {
+        val a = TileModel.next(null, at(15, 0, 20), day, v2)
+        assertEquals("sky-60", a.slot); assertEquals(at(15, 0, 20).toEpochMilli(), a.dotAt); assertNull(a.glideFrom)
+        assertTrue(TileModel.next(a, at(15, 9), day, v2) === a)
+        val b = TileModel.next(a, at(15, 15, 5), day, v2)
+        assertEquals(a.dotAt, b.glideFrom)
+        assertEquals("the glide starts from the picture shown before", a.version, b.glideFromVersion)
+        // Behind the cliffs: the set marker, no glide. Dusk goes on changing every quarter hour, without one.
+        val c = TileModel.next(b, day.behindCliffs.plusSeconds(30), day, v2)
+        assertEquals("dusk-64", c.slot); assertNotNull(c.dotAt); assertNull(c.glideFrom)
+        val d = TileModel.next(c, at(16, 15, 2), day, v2)
+        assertEquals("dusk-65", d.slot); assertNull(d.glideFrom); assertTrue(c.version != d.version)
+        // Night: one picture until midnight, whatever the time.
+        val e = TileModel.next(d, at(19, 0), day, v2)
+        assertEquals("night-pm", e.slot); assertNull(e.dotAt)
+        assertTrue(TileModel.next(e, at(22, 30), day, v2) === e)
+        // Changing the look starts afresh: no glide from the other look's picture.
+        val f = TileModel.next(a, at(15, 15, 5), day, on)
+        assertEquals("dot-61", f.slot); assertNull(f.glideFrom)
+        assertTrue(f.version != b.version)
+    }
+
+    @Test fun naturalScenesByState() {
+        val (jun, dec, eq) = TileModel.referenceDays(date, Fixtures.horizon)
+        fun scene(now: Instant, s: TileSettings = v2) = TileModel.scene(TileModel.next(null, now, day, s), day, jun, dec, eq, 0xFF10893E, at(12, 0))
+        // Morning: lit as the Sun is then; the crossing still a ring (the Sun hasn't gone behind yet today).
+        val morning = scene(at(9, 30))
+        assertEquals(at(9, 30), morning.now); assertTrue(morning.live && morning.sunUp(morning.now))
+        // Dusk: lit as then, with the set marker.
+        val dusk = scene(at(16, 45))
+        assertEquals(at(16, 45), dusk.now); assertTrue(dusk.live && !dusk.sunUp(dusk.now))
+        // Night: a moment well inside it, the ring before dawn and the set marker after dusk.
+        val am = scene(at(2, 0)); val pm = scene(at(20, 0))
+        assertTrue(am.sunUp(am.now)); assertTrue(!pm.sunUp(pm.now))
+        assertTrue(day.pos(am.now).elevation < -18.0 && day.pos(pm.now).elevation < -18.0)
+        assertEquals(date, TileModel.dateAt(am.now)); assertEquals(date, TileModel.dateAt(pm.now))
+        // Live updates off: a morning light with no Sun, the ring; the same whenever it is drawn.
+        val still = scene(at(15, 0), v2.copy(live = false))
+        assertTrue(!still.live && still.sunUp(still.now))
+        assertEquals(day.solarNoon.minusSeconds(9000), still.now)
+        assertEquals(still.now, scene(at(21, 0), v2.copy(live = false)).now)
     }
 }

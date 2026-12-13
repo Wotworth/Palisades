@@ -59,7 +59,7 @@ class SeasonsCloseupTest {
             val day = SunDay(date, h)
             val (jun, dec, eq) = TileModel.referenceDays(date, h)
             val scene = TileScene(day, day.behindCliffs.minusSeconds(3600), h, jun, dec, eq)
-            val bmp = TileEngine.render(c, scene, TileSettings(), tile, tw, th, Layer.FULL)
+            val bmp = TileEngine.render(c, scene, TileSettings(palette = io.github.wotworth.palisades.ui.Palette.ACCENT), tile, tw, th, Layer.FULL)
             val y = i * rowH
             canvas.drawText(name, 0f, y + 30f, text)
             canvas.drawBitmap(bmp, 0f, (y + label).toFloat(), null)

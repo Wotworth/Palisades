@@ -5,7 +5,9 @@ for the sky and the real color of the Palisades", as mockups to compare, "not ca
 
 - **Version 1** is the look released in v0.1.6: the sky is the tile colour (green) and everything else is
   a shade of it. It is unchanged: none of its committed pictures changed when re-recorded.
-- **Version 2** is new and is **mockups only**. It is not in the app, and no setting reaches it yet.
+- **Version 2** is new. When this page was written it was mockups only. **Since v0.1.9 (13 Dec) both
+  versions are in the app**, chosen in the settings, version 2 the default: see
+  [PH-1-natural.md](PH-1-natural.md).
 
 All pictures are at the phone's real pixel size (Galaxy S25, 1 epx = 3 px) unless they say otherwise.
 
@@ -105,18 +107,15 @@ the three calendar ticks, the crossing ring, the Sun, the times line. Only the p
 8. The glitter can run under the times line, as in version 1.
 9. Nothing here has run on a phone.
 
-## If version 2 goes into the app
+## Version 2 in the app (built 13 Dec, v0.1.9)
 
-It needs four things that are not built:
+Chris's decision, 13 Dec: "Do both as you recommended. Every 15 minutes for question 3". The four things
+this section used to list as not built are built; the details and the phone steps are in
+[PH-1-natural.md](PH-1-natural.md).
 
-1. A choice in the settings page (version 1, version 2).
-2. The glide's Sun drawn the version 2 way (the layers are already the same, so the launcher needs no change).
-3. More updates. Version 1 only changes while the Sun's dot moves, in the afternoon. Version 2's sky also
-   changes in the morning, at dusk and at night, so the tile would redraw through the whole day.
-4. The land drawn once per update and reused. The glide draws 20 pictures per update for each tile size;
-   at version 2's cost that is too slow if each picture starts from nothing. Only the Sun moves during a
-   glide, so the land and water would be drawn once and the 20 pictures made from that.
-
-## Your decision
-
-See the chat message, or docs/STATUS.md under Open questions.
+1. A choice on the settings page: Natural colours (the default) or Tile colour.
+2. The glide in version 2. Its light changes as well as the Sun's place, so each glide picture is a whole
+   picture for its own moment. The launcher needed no change.
+3. More updates: every quarter hour from first light until dark, one picture for the night.
+4. The land (the slow part) is worked out twice per glide, for its first and last moments, and blended
+   for the pictures between. A wide-tile glide takes about 2.1 s on the session machine.

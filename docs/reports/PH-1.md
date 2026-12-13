@@ -1,5 +1,10 @@
 # PH-1 report: the app (11 Dec 2026)
 
+**13 Dec:** the app now has two looks, and natural colours is the default. See
+[PH-1-natural.md](PH-1-natural.md): its phone steps replace the ones at the end of this page, and its
+settings pictures replace the two below (those show v0.1.6's page). Everything here still describes
+version 1, the look you get by choosing "Tile colour".
+
 Nothing here has run on a phone. What the session proved: the app compiles (debug and the shrunk release
 build), and the unit and screenshot tests pass (see STATUS.md for the latest count). CI will prove the same once the repository exists, and
 publish the signed release.

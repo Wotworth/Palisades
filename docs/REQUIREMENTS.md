@@ -57,7 +57,12 @@ Chris's spec of 11 Dec 2026, with IDs. MUST unless marked SHOULD or COULD.
   dot (or a set marker); the arc remains.
 - GFX-05 COULD: faint June and December solstice reference paths.
 - GFX-06 Plain and glanceable: no axis labels or gridlines.
-- GFX-07 On the launcher's accent-colour tile background, with its font conventions (Selawik, epx).
+- GFX-07 On the launcher's accent-colour tile background, with its font conventions (Selawik, epx). Since
+  13 Dec this is version 1's look (GFX-08).
+- GFX-08 (Chris, 13 Dec) Two looks, chosen in the settings. **Version 2**, natural colours, is the default:
+  a sky that follows the Sun from dawn to night, and the Palisades' own rock, woods and river. **Version 1**
+  is the tile colour (GFX-07). The Sun path, the marks, the times line and the seasons' calendar are the same
+  in both.
 
 ## 6. Seasonal touches
 
@@ -79,6 +84,8 @@ Chris's spec of 11 Dec 2026, with IDs. MUST unless marked SHOULD or COULD.
 
 - ANI-01 (Chris, 11 Dec, Q2) On each refresh the Sun dot glides along the arc from its last position to the
   new one (1.5 s, ease-out); in fall the falling leaves drift down a little. Nothing moves between refreshes.
+  Version 2 (13 Dec) refreshes through the whole day and glides only while the Sun is in the picture; at its
+  other refreshes the picture changes in one step (DECISIONS).
 
 ## 7. Tile and text
 
@@ -98,13 +105,16 @@ Chris's spec of 11 Dec 2026, with IDs. MUST unless marked SHOULD or COULD.
   - PH1-01 Standalone app feeding the chosen tile, following the Commute tile's pattern.
   - PH1-02 Fully offline. Compute the day's path and seasonal stage once after midnight. Redraw the Sun dot
     every 15 minutes while the Sun is up in the drawn window; stop after it goes behind the cliffs.
-    Negligible battery use.
+    Negligible battery use. Version 2 (Chris, 13 Dec: "Every 15 minutes"): a new picture every 15 minutes
+    from first light until dark, and one for the night.
   - PH1-03 No location permission; the viewpoint constant only.
   - PH1-04 Tapping the tile opens tile settings only: design variant, solstice reference paths on/off,
-    seasonal touches on/off, live updates on/off.
+    seasonal touches on/off, live updates on/off. Since 13 Dec also the look (GFX-08).
   - PH1-05 No ads, no feeds, no notifications.
 
 ## 9. Open questions
 
 - Q1 Answered 11 Dec: add a 0.5° tree line (TER-07).
 - Q2 Answered 11 Dec: yes, a gentle animation (ANI-01).
+- Q3 Answered 13 Dec: both looks in the app, version 2 the default (GFX-08); version 2 redraws every
+  15 minutes (PH1-02).

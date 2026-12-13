@@ -1,0 +1,187 @@
+# PH-1 report 2: both looks in the app (13 Dec 2026)
+
+Chris, 13 Dec: "Yes, looks good. Do both as you recommended. Every 15 minutes for question 3". The app
+now holds both looks. Version 2 (natural colours) is the default, and it gets a new picture every
+15 minutes through the day.
+
+**Nothing here has run on a phone.** What the tests proved is listed below. What only the phone can show
+is in the numbered steps at the end; they replace the steps in [PH-1.md](PH-1.md).
+
+## What the app does now
+
+- **GFX-08, PH1-04** The settings page has a new first section, **look**: Natural colours (version 2) and
+  Tile colour (version 1). Version 2 is the default. A phone updated from v0.1.6 moves to version 2 by
+  itself, because nothing was ever chosen there. The designs, the two "show" switches and live updates
+  work with both looks.
+- **PH1-02** Version 2 gets a new picture on every quarter hour of the clock from first light until dark,
+  one more 30 seconds after the Sun goes behind the cliffs (the set marker appears), one night picture
+  when dark comes, and one just after midnight for the new day. That is 54 pictures on 11 December and 81
+  on 21 June. Version 1 is as before: it changes only while its Sun dot moves, 20 and 32 times.
+- **ANI-01** Version 2 glides only while the Sun is in the picture: from about 12:45 PM until the Sun goes
+  behind the cliffs in mid-December (wide tile), from about 6:15 PM in late June. At its other changes the
+  picture is swapped in one step. Version 1 glides at every change, as before.
+- **PH1-01** A new picture is now drawn in the background and handed to the launcher when it is finished.
+  Until then the launcher keeps the picture before. This is the launcher's own rule (draw first, then
+  announce), and version 2 needs it: its pictures take too long to draw while Start waits.
+- **PH1-04** With live updates off, version 2 shows one picture a day in mid-morning light: the cliffs
+  sunlit, the path, the crossing ring and the times, no Sun.
+- Version 1 itself is unchanged: none of its committed pictures changed when re-recorded (the mockups,
+  the provider's three sizes, its glide frames).
+- The launcher needs no change ([LAUNCHER-HANDOFF.md](../LAUNCHER-HANDOFF.md), first section).
+
+Three things I decided that you may want different:
+
+1. **First light, not sunrise.** You chose "every 15 minutes", and the option I had offered said "from
+   sunrise to the end of dusk". I start at first light (the Sun 18° below the horizon, about an hour and
+   a half before sunrise in December and two hours in June), because version 2's sky brightens through
+   that time just as it darkens after sunset. Starting at sunrise would leave stars on the tile under a
+   bright sky. It costs 7 of December's 54 pictures and 9 of June's 81.
+2. **No glide while the Sun is out of the picture.** In the fall this also means the leaves drift only
+   in those afternoon hours.
+3. **A line I added without asking.** The settings page's Version item ends with "Last redraw:
+   20 pictures in 2.1 s." It is how the phone tells you what drawing costs there, since you can't use adb.
+   It isn't in the spec. Say the word and it goes.
+
+## Pictures
+
+The settings page on the default look (11 Dec, 3:07 PM). The "Last redraw" figure in this picture is an
+example: the session machine's, not a phone's.
+
+![The settings page, natural colours](PH-1-natural/settings.png)
+
+Tile colour chosen (version 1), and "Last hours" with everything switched off (version 2's picture with
+live updates off):
+
+![The settings page, tile colour](PH-1-natural/settings-tile-colour.png)
+
+![The settings page, last hours with the switches off](PH-1-natural/settings-off.png)
+
+Version 2 through one day. Each picture is the one the app hands the launcher at that time, at the S25's
+wide size (696 by 342 pixels):
+
+![Natural colours through 11 December](PH-1-natural/day.png)
+
+Version 2's glide as the app draws it for the launcher, 20 October 4:45 to 5:00 PM: the picture shown
+before, then glide pictures 5, 10, 15 and 20 of 20. The last one is the new tile. The launcher plays them
+over 1.5 seconds.
+
+![The glide in natural colours](PH-1-natural/glide.png)
+
+## What the tests proved
+
+One run of the whole suite in the session, with pictures re-recorded, after the last change to the app's
+code: **63 tests, 0 failures, 0 errors, 0 skipped**. After that I changed two lines of test code (the
+example figure in the settings picture, and which files one printed size adds up) and ran the two test
+classes they are in again: 23 of 23 passed. The shrunk release build builds (unsigned in the session).
+
+What those tests show, by behaviour:
+
+1. A new install shows version 2, and a tile left by a build without the choice moves to version 2 on
+   its own (`naturalIsTheDefault`, `anOlderBuildsTileMovesToTheDefault`).
+2. Version 2's pictures through a day and when the next one is due, for 11 Dec 2026 and 21 Jun 2027
+   (`naturalSlotsThroughTheDay`, `naturalUpdatesFromFirstLightUntilDark`, `naturalThroughTheDay`).
+3. Version 2 glides only between daytime pictures and only with the Sun in the frame
+   (`naturalGlidesOnlyWhileTheSunMoves`, `naturalGlideHours`).
+4. For a glide, the 20 glide pictures and the new tile are drawn before the launcher is told. Each is
+   the exact size asked for and fully opaque. The last glide picture equals the new tile pixel for pixel,
+   also when the launcher asks in the other order at another size (`naturalGlidePictures`).
+5. While a new picture is being drawn, the launcher is still given the old version and the old picture.
+   It is told once, when the new one is ready. Several quick changes are drawn once
+   (`theOldPictureStaysUntilTheNewOneIsDrawn`, `quickChangesAreDrawnOnce`).
+6. Both looks come out at exactly the size asked for and fully opaque at six sizes, two of them the
+   launcher's 8-column sizes (`tileAtExactSize`).
+7. The app's own PNG writer gives back every pixel exactly, for both looks at two tile sizes and for five
+   made-up pictures with every kind of row, and leaves see-through pictures to Android (`FastPngTest`,
+   3 tests).
+8. Version 1's earlier tests pass unchanged with the look set to Tile colour.
+9. The app still asks for no permission of its own: no internet, location or notifications
+   (`PermissionsTest`).
+
+## What I measured (the session machine, not a phone)
+
+Drawing time for one change of the tile on 11 Dec, 3:07 to 3:22 PM. Each range is three runs of the same
+test (`redrawCosts`), one glide and one single picture per size in each run:
+
+| Tile on the S25 | Version 2: a glide (20 pictures) | Version 2: one picture | Version 1: a glide (21 pictures) | Version 1: one picture |
+|---|---|---|---|---|
+| medium, 342 × 342 px | 0.86 to 1.05 s | 0.13 to 0.16 s | 0.12 to 0.16 s | 0.010 to 0.012 s |
+| wide, 696 × 342 px | 2.06 to 2.12 s | 0.37 to 0.40 s | 0.26 to 0.27 s | 0.019 to 0.022 s |
+| large, 696 × 696 px | 3.13 to 3.37 s | 0.52 to 0.54 s | 0.44 to 0.53 s | 0.027 to 0.045 s |
+
+How often (from the tests, one run; the counts don't vary):
+
+| Day | Pictures a day | First light | Night picture | Glides, medium | Glides, wide | Glides, large |
+|---|---|---|---|---|---|---|
+| 11 Dec 2026 | 54 | 5:32 AM | 6:15 PM | 15 (12:30 to 4:00 PM) | 14 (12:45 to 4:00 PM) | 14 (12:45 to 4:00 PM) |
+| 21 Jun 2027 | 81 | 3:16 AM | 10:45 PM | 18 (3:45 to 8:00 PM) | 8 (6:15 to 8:00 PM) | 18 (3:45 to 8:00 PM) |
+
+Other figures:
+
+- The 20 glide pictures for the wide tile take 5,137 kB in the cache in version 2 (about 257 kB each) and
+  4,050 kB in version 1 (one run). They are deleted at the next change.
+- Writing a picture to its file: Android's PNG writer took 72 to 214 ms a picture; the app's own takes
+  11 to 22 ms (means of 5, an earlier run in this session). That is why the app has its own.
+- My arithmetic from the tables, wide tile: a whole day of version 2 is about 45 seconds of drawing on
+  one processor core of the session machine (14 glides and 40 single pictures in December; 8 and 73 in
+  June). Version 1's day is about 4 seconds. So version 2 does roughly ten times the drawing.
+
+## What is not proven, estimated or weak
+
+1. Nothing has run on a phone.
+2. **The phone's drawing speed is unknown.** A phone doing background work is probably slower than the
+   session machine. It decides how long after the quarter hour the tile changes: with a glide, the
+   2 seconds above could be several on the phone. Steps 7 and 8 measure it.
+3. **Battery (PH1-02 says negligible) is an estimate.** If the phone were three times slower than the
+   session machine, a day would be a bit over two minutes of one core. At a guessed 1 to 4 W for that
+   core, that is roughly 0.2 to 1% of the S25's battery (about 15 Wh), plus the cost of waking the phone
+   54 to 81 times a day. Each number in that sentence is a guess. Step 12 measures it.
+4. **Android may hold back a scheduled look** while the phone sleeps. Then the tile is stale until you
+   look: the launcher asks again when Start appears, the app draws, and the tile catches up some seconds
+   later. Samsung can also put apps you never open to sleep; if the tile stops updating by itself after
+   some days, that is the first thing to check (Settings → Battery → Background usage limits).
+5. The launcher's glide was built and tested with version 1's pictures. Version 2's are about a quarter
+   bigger. I expect no difference, but only the phone shows it.
+6. The settings page's preview changes only when the new picture is drawn, a moment after the tap. The
+   chosen look and the switches change at once.
+7. Everything listed as weak in [V2-natural-colours.md](V2-natural-colours.md) still holds for version
+   2's picture: colours from knowledge and not from a photo, generated rock and trees, a sky that is
+   always clear, no Moon.
+
+## What only the phone can show
+
+You need launcher v0.9.197 or later (it plays the glide) and Palisades v0.1.9.
+
+1. Install Palisades v0.1.9 from its release page, over v0.1.6 if that is installed. Open **Palisades**
+   from the app list. The page should match the first picture above: a **look** section on top with
+   Natural colours in green, and the preview in natural colours for the time of day (at night, a dark
+   sky with stars).
+2. On Start, add the Palisades tile if it isn't there: long-press an empty spot or a tile and pick the
+   launcher's add-tile entry. It shows the same picture as the preview, with today's times along the
+   bottom and no separate name. If the green tile was already on Start, it should have turned to natural
+   colours by itself after the update. If it hasn't within a minute, leave Start and come back, and tell
+   me that was needed.
+3. Resize the tile to medium, wide and large. Each should be sharp and fill the tile. A size it hasn't
+   shown before may take a moment.
+4. Tap the tile: the Palisades page opens. Choose **Tile colour**. Its name turns green at once, the
+   preview follows in a moment, and Start shows the green tile of v0.1.6. Leave the page and open it
+   again: still Tile colour. Choose **Natural colours** again.
+5. Pick each design and flip the two "show" switches. Each change shows in the preview and on Start. Put
+   them back (Horizon calendar, both on).
+6. **The glide.** Between 12:45 and 3:45 PM (from 12:30 on a medium tile), open Start a minute before a
+   quarter hour and keep it open until a minute after. Shortly after the quarter hour the Sun should
+   slide a short way down its path in about a second and a half, then stop. Tell me roughly how many
+   seconds after the quarter hour it moved, and whether it slid or jumped.
+7. Straight after step 6, tap the tile and read the last line of the page: "Last redraw: 20 pictures in
+   … s." Tell me the number and the tile's size.
+8. Do the same once in the morning, a few minutes after a quarter hour. The line should say "1 picture
+   in … s." Tell me that number too. In the morning the picture changes without a glide, and two
+   neighbouring quarter hours look nearly alike; compare 8 AM with 11 AM to see the light move.
+9. About 4:01 PM: the Sun is gone and a half-Sun marker sits on the cliff line. Until about 6:15 PM the
+   sky goes through sunset and dusk, a step every quarter hour. After that the tile shows the night
+   picture, with stars.
+10. Next morning, without opening anything: the tile shows daylight and the new day's times.
+11. Turn **Live updates** off: the tile shows the cliffs in morning light with no Sun. Turn it on again.
+12. After a full day with the tile on Start: Android Settings → Battery → usage by app → Palisades. Tell
+    me the percentage.
+13. Leave the phone untouched for an hour or more in the afternoon, then open Start. The tile may show
+    the old picture for a few seconds and then catch up. Tell me if it stays stale.

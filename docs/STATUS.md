@@ -1,10 +1,10 @@
 # Status
 
-**Phase:** PH-1 released; the build to test is v0.1.6 (13 Dec,
-https://github.com/Wotworth/Palisades/releases/tag/v0.1.6), signed with the Palisades key. Waiting for
-Chris's phone test. PH-0 accepted 11 Dec (direction d, solstice paths, forest trees, 0.5° tree line,
-gentle animation). Later builds on main draw the same tile as v0.1.6 until Chris chooses a version;
-the latest is v0.1.8 (13 Dec, commit 3292ccc, CI passed), which only adds the redrawn version 2 mockups' code.
+**Phase:** PH-1, waiting for Chris's phone test. Both looks are now in the app (GFX-08): version 2,
+natural colours, is the default and redraws every 15 minutes from first light until dark; version 1, the
+tile colour, is as released in v0.1.6. The build to test is **v0.1.9** (13 Dec): pushed, CI not yet
+confirmed in this file. PH-0 accepted 11 Dec (direction d, solstice paths, forest trees, 0.5° tree line,
+gentle animation). Nothing has run on a phone.
 
 ## Done
 
@@ -21,7 +21,7 @@ the latest is v0.1.8 (13 Dec, commit 3292ccc, CI passed), which only adds the re
   the launcher's side (playing them) is requested in docs/LAUNCHER-HANDOFF.md.
 - 12 Dec: launcher v0.9.195 makes the tile contract general (wp-launcher docs/tile-contract.md, version 2).
   Palisades needs no change; it uses no faces (flip) and no count. The launcher has no glide yet.
-- 39 unit and screenshot tests pass in the session; release build (shrunk) builds. Report: docs/reports/PH-1.md.
+- 11 Dec: 39 unit and screenshot tests passed in the session then; release build (shrunk) built. Report: docs/reports/PH-1.md.
 
 - 13 Dec: snow more visible (whiter, fuller, drifts on the cliff top; full from 12 Dec); the wooded slope
   along the New Jersey shore at the cliffs' foot, with the seasons.
@@ -35,24 +35,42 @@ the latest is v0.1.8 (13 Dec, commit 3292ccc, CI passed), which only adds the re
   One wide picture now takes about 0.36 s to draw on the session machine (the first version 2: 0.10 s;
   version 1: 0.01 to 0.03 s). The phone was not measured.
 
+- 13 Dec: both looks in the app (Chris: "Do both as you recommended. Every 15 minutes for question 3").
+  A "look" section on the settings page, version 2 the default (an update from v0.1.6 moves to it by
+  itself). Version 2: a picture every quarter hour from first light until dark, one for the night, one
+  after midnight (54 a day in mid-December, 81 in late June); it glides only while the Sun is in the
+  picture. New pictures are drawn in the background and handed to the launcher when finished (its order:
+  draw, raise the version, notify). The app's own quick PNG writer. Version 1's hairline of see-through
+  pixels at sizes that aren't whole pixels to the epx is fixed. 63 tests pass in the session (one run of
+  the whole suite after the last change to the app's code); the release build builds. Report:
+  docs/reports/PH-1-natural.md. The launcher needs no change (docs/LAUNCHER-HANDOFF.md, first section).
+
 ## Next
 
-1. Chris installs launcher v0.9.197 (it plays the glide) and Palisades v0.1.6, then runs the PH-1
-   report's phone steps and the handoff's glide steps.
-2. Chris chooses between version 1 and version 2 (below). Nothing is built for version 2 in the app until then.
+1. Chris installs launcher v0.9.197 or later and Palisades v0.1.9, then runs the 13 phone steps at the
+   end of docs/reports/PH-1-natural.md. They replace the steps in PH-1.md and include the glide.
+2. From that test: the two "Last redraw" figures (steps 7 and 8) and the battery percentage (step 12)
+   decide whether version 2's drawing must be made cheaper.
 
 ## Open questions
 
-- Which look (asked 13 Dec): keep version 1; switch to version 2; or both, chosen in the app's settings
-  (recommended, version 2 as the default). If version 2 goes in: redraw every 15 minutes from sunrise to
-  the end of dusk and once for the night (recommended), or keep today's afternoon-only updates.
-  Version 2's drawing cost means the app must draw the land once per update and reuse it for the glide's
-  20 pictures (report, last section); that is part of building it.
-- Asked 13 Dec with the redrawn version 2: does it now hold up zoomed in, and what still looks wrong?
+- Asked 13 Dec: version 2 starts its day at first light (about an hour and a half to two hours before
+  sunrise) so the tile shows dawn. Keep that (built, recommended), or start at sunrise (7 to 9 fewer
+  pictures a day, night on the tile until the Sun is up)?
+- Asked 13 Dec: the "Last redraw" line on the settings page is a diagnostic added without asking. Keep it
+  for the phone test and remove it afterwards (recommended), remove it now, or keep it?
 - Offered 13 Dec, unanswered: remove the three calendar ticks above the cliffs, or make them a setting.
 
 ## Known issues
 
 - Nothing has run on a phone.
-- Android may delay a quarter-hour update while the phone sleeps; the launcher rereads when Start is shown
-  after the announced next-update time.
+- The phone's drawing speed is unknown. On the session machine a version 2 glide for the wide tile takes
+  about 2.1 s and a single picture about 0.4 s (three runs); version 1 takes 0.27 s and 0.02 s. A slower
+  phone means the tile changes that much later after the quarter hour.
+- Battery with version 2 is an estimate (the report, "not proven", point 3): roughly ten times version 1's
+  drawing and 54 to 81 wake-ups a day instead of 20 to 32.
+- Android may hold back a quarter-hour look while the phone sleeps, and Samsung may put an app that is
+  never opened to sleep. The launcher asks again when Start is shown after the announced time; the app
+  then draws and tells it, so the tile catches up some seconds after Start appears.
+- The settings page's preview follows a change only once the new picture is drawn.
+- In version 2 the fall leaves drift only at the changes that glide (the Sun in the picture).

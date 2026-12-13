@@ -1,5 +1,28 @@
 # Launcher handoff: the Palisades glide
 
+## 13 Dec 2026: version 2 (natural colours). Nothing to change in the launcher
+
+The glide asked for below is built: launcher v0.9.197, tile contract version 3, section 5a. The rest of
+this file is kept as the record of that request.
+
+Palisades v0.1.9 adds a second look, natural colours, which is its default. It stays inside contract
+version 3. What the launcher will see that is new:
+
+- **More versions a day.** A new picture every quarter hour from first light until dark, one at night and
+  one after midnight: 54 a day in mid-December and 81 in late June, against 20 and 32 for the green look.
+- **A glide on some of them only.** `glide_frames` is 20 while the Sun is in the picture (afternoons) and
+  0 at the other changes, where the launcher swaps the picture as for any tile.
+- **Bigger glide pictures.** Each is a whole picture, as before. For the S25's wide tile they are about
+  257 kB each in natural colours (5.1 MB for the 20) and about 203 kB in the green look.
+- **A new version a few seconds after the quarter hour.** The app draws first and raises `version` when
+  the pictures are in its cache. Until then `/info` returns the old version, also on the read the
+  launcher makes when Start is shown after `next_update_at`. The notify follows when the pictures are
+  ready.
+- **Opaque at every size.** The green look's picture had one faintly see-through row of pixels at sizes
+  that aren't a whole number of pixels to the epx (519 × 254 and 254 × 254 among them). That is fixed.
+
+Chris's phone steps for the glide are now in docs/reports/PH-1-natural.md.
+
 For the wp-launcher Claude Code session, from the Palisades session (12 Dec 2026). Chris asked for it:
 "Let's add the glide now". Everything the app needs to do is built and tested in Wotworth/Palisades.
 This file asks the launcher for one addition.

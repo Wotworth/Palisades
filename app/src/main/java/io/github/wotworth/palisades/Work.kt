@@ -13,23 +13,35 @@ import java.util.concurrent.TimeUnit
 
 /**
  * PH1-02: one scheduled look at a time, through WorkManager (no services, no exact alarms, no
- * permissions): at the drawn path's start, every quarter hour while the Sun is up in it, once just
- * after it goes behind the cliffs, then after midnight. Each run takes a few milliseconds: it
- * works out the new state and tells the launcher; pictures are drawn only when the launcher asks.
+ * permissions). Version 1: at the drawn path's start, every quarter hour while the Sun is up in it,
+ * once just after it goes behind the cliffs, then after midnight. Version 2: every quarter hour from
+ * first light until dark, then after midnight. Each run works out the new state, draws its pictures
+ * for the tile as it is on Start, and tells the launcher.
  */
 object Work {
     private const val NAME = "tile-update"
 
+    /** Plans the one next look for [at], in place of any planned before. */
     fun schedule(c: Context, at: Instant, now: Instant = Instant.now()) {
         val delay = Duration.between(now, at).toMillis().coerceAtLeast(0)
         val req = OneTimeWorkRequestBuilder<UpdateWorker>().setInitialDelay(delay, TimeUnit.MILLISECONDS).build()
         runCatching { WorkManager.getInstance(c).enqueueUniqueWork(NAME, ExistingWorkPolicy.REPLACE, req) }
     }
+
+    /** Makes sure a look is planned: one at once if none is (a new install, or a chain of looks that broke). */
+    fun ensure(c: Context) {
+        runCatching { WorkManager.getInstance(c).enqueueUniqueWork(NAME, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<UpdateWorker>().build()) }
+    }
 }
 
 class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        applicationContext.engine.update()
+        val engine = applicationContext.engine
+        // The pictures are drawn on the engine's own thread: this work, and the phone's wake for it, last
+        // until they are done. Planning the next look replaces this work, so that comes last.
+        engine.update(plan = false)
+        engine.settle()
+        engine.plan()
         return Result.success()
     }
 }
@@ -40,7 +52,8 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
  */
 class TimeReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(context: Context, intent: android.content.Intent) {
-        runCatching { context.engine.update() }
+        // A look at once, as scheduled work: a receiver may not stay for as long as a drawing can take.
+        Work.schedule(context, Instant.now())
     }
 }
 
@@ -49,8 +62,9 @@ class PalisadesApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // After an install or update: bring the tile up to date and plan the next look.
-        runCatching { engine.update() }
+        // A new install, or looks that stopped being planned: start them (again). A look already planned
+        // is left alone, the one this process may have been started for included.
+        Work.ensure(this)
     }
 }
 

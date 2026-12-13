@@ -366,6 +366,14 @@ object PalisadesTokens {
         const val PATH_EDGE = 0xFF0A2548L
         const val PATH_EDGE_EPX = 1.0f
         const val PATH_EDGE_ALPHA = 0.07f
+        /**
+         * PH1-02 for version 2 (Chris, 13 Dec: every 15 minutes through the day, once for the night): the
+         * picture stops changing once the Sun is this far below the horizon, which is SKY's first key. From
+         * there until first light the tile shows one night picture.
+         */
+        const val NIGHT_EL = -18.0
+        /** PH1-04, live updates off: version 2 shows the light of this many hours before solar noon (the cliffs lit, no Sun in view). */
+        const val STILL_BEFORE_NOON_H = 2.5
     }
 
     object Strokes {
@@ -563,10 +571,15 @@ object PalisadesTokens {
         /** wp-launcher's outside-tile action (its docs/external-tiles.md), and the tile's sizes there. */
         const val TILE_PROVIDER_ACTION = "io.github.wotworth.wplauncher.action.TILE_PROVIDER"
         const val SIZES = "medium,wide,large"
-        /** Tile sizes the launcher has asked for, drawn ahead when the picture changes. */
+        /** Tile sizes the launcher has asked for are remembered; the newest of them are drawn ahead when the picture changes (one tile per app). */
         const val REMEMBERED_SIZES = 6
+        const val PREDRAW_SIZES = 1
+        /** The scheduled work waits at most this long for a new state's pictures to be drawn. */
+        const val SETTLE_SECONDS = 60L
         /** Pictures kept in the cache for the current state (sizes, layers and glide frames), oldest removed first. */
         const val CACHE_FILES = 120
+        /** How hard the finished pictures are squeezed into their PNG files, 1 (quickest, biggest) to 9 (FastPng). */
+        const val PNG_EFFORT = 1
     }
 
     /** PH1-04: the settings page (the Commute app's Metro values). */
@@ -595,6 +608,8 @@ object PalisadesTokens {
         const val PREVIEW_GAP = 12f
         /** The settings page's preview and the chosen design's colour: the default green. */
         const val PREVIEW_ACCENT = 0xFF10893EL
+        /** The preview's place while its first picture is being drawn. */
+        const val PREVIEW_EMPTY = 0xFF1F1F1FL
     }
 
     /** The Windows Phone tilt on press (the Commute app's values). */

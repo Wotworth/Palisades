@@ -23,7 +23,8 @@ import java.time.Instant
  * What wp-launcher uses (its docs/external-tiles.md, 11 Dec):
  * - `/info`: one row, [INFO_COLUMNS]: title, version, updated_at, next_update_at, sizes, label (0: the
  *   picture carries its own text line).
- * - `/tile?size=medium|wide|large&w=<px>&h=<px>`: the finished PNG, in the default green.
+ * - `/tile?size=medium|wide|large&w=<px>&h=<px>`: the finished PNG: version 2 (natural colours) unless
+ *   Chris chose version 1 in the settings, which is the default green.
  * - ANI-01, the glide (LAUNCHER-HANDOFF.md asks the launcher to play it): `/info` also gives
  *   glide_frames, glide_ms and glide_from (the version the glide starts from); `/tile?...&glide=<k>`
  *   (k = 1..glide_frames) is the k-th glide picture, the last one being the new tile.
@@ -56,12 +57,11 @@ open class TileProvider : ContentProvider() {
         }
     }
 
-    /** The state now; if it moved on, the launcher is told (it then reads again and finds no change). */
-    private fun current(): TileState {
-        val (s, changed) = engine().state()
-        if (changed) engine().notifyLauncher()
-        return s
-    }
+    /**
+     * The state the launcher is shown. If the time has moved past it, the new one is being drawn: the
+     * launcher is told when it is ready (its rule: draw first, then raise the version, then notify).
+     */
+    private fun current(): TileState = engine().peek()
 
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, sort: String?): Cursor? {
         check()
@@ -122,8 +122,9 @@ open class TileProvider : ContentProvider() {
         val day = engine().days(s.date)[0]
         val next = TileModel.nextUpdate(Instant.ofEpochMilli(s.updatedAt), day, s.settings)  // when this picture next changes
         return MatrixCursor(INFO_COLUMNS).apply {
-            // The glide is the same for every size: frames exist only if the dot has a track to move along.
-            val frames = engine().glideFrames(s, TileSize.WIDE)
+            // Frames exist only if the Sun has a track to move along and, for version 2, is in the picture,
+            // which depends on the tile's size: the one on Start is the size asked for last.
+            val frames = engine().glideFrames(s, engine().lastAsked()?.first ?: TileSize.WIDE)
             addRow(arrayOf<Any?>(context!!.getString(R.string.app_name), s.version, s.updatedAt, next.toEpochMilli(), Launcher.SIZES, 0,
                 frames, if (frames > 0) PalisadesTokens.Animation.DURATION_MS else 0L, if (frames > 0) s.glideFromVersion else 0L))
         }
