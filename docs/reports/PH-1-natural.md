@@ -238,7 +238,9 @@ changes the figures of steps 7, 8 and 12.
    sky with stars).
 2. On Start, add the Palisades tile if it isn't there: press and hold an empty space and pick "add
    Palisades tile" (the launcher pins it at medium size). It shows the same scene as the preview, with
-   today's times along the bottom and no separate name. If the green tile was already on Start, it
+   today's times along the bottom and no separate name. Pinning Palisades from the app list doesn't do
+   this: that gives an ordinary app tile with the Sun-arc icon and the name, which never shows the
+   picture. Remove that one. If the green tile was already on Start, it
    should have turned to natural colours by itself after the update. If it hasn't within a minute, leave
    Start and come back, and tell me that was needed.
 3. In edit mode, use the resize button to go through medium, wide and large. Each should be sharp and
