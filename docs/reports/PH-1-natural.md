@@ -7,6 +7,11 @@ now holds both looks. Version 2 (natural colours) is the default, and it gets a 
 **Nothing here has run on a phone.** What the tests proved is listed below. What only the phone can show
 is in the numbered steps at the end; they replace the steps in [PH-1.md](PH-1.md).
 
+**Updated 13 Dec, after your answers.** Palisades runs with its battery use set to Unrestricted (your
+choice), version 2's day still starts at first light, and the "Last redraw" line stays for this test and
+goes afterwards. The phone steps now begin with a battery setup, steps 6 and 12 to 14 are rewritten for
+it, and step 15 is new. No new build: the one to test is still v0.1.10.
+
 ## What the app does now
 
 - **GFX-08, PH1-04** The settings page has a new first section, **look**: Natural colours (version 2) and
@@ -46,6 +51,9 @@ Three things I decided that you may want different:
    20 pictures in 2.1 s." It is how the phone tells you what drawing costs there, since you can't use adb.
    It isn't in the spec. Say the word and it goes.
 
+Your answers, 13 Dec: first light stays, and the "Last redraw" line stays for this phone test and is
+removed after it.
+
 And one conflict between the spec and Android that needs your call (spec section 0.3):
 
 - **"Every 15 minutes" is Android's to grant.** PH1-02 asks for a redraw every 15 minutes at negligible
@@ -64,6 +72,21 @@ And one conflict between the spec and Android that needs your call (spec section
      reminders" permission and wake itself on each quarter hour. On time without touching settings, but
      it is a new permission, the most battery of the three, and a rebuild. I would only build it if 1
      and 2 don't satisfy you.
+
+**Your answer, 13 Dec: option 2.** You set Palisades to Unrestricted yourself, and go back to Optimized
+(option 1) if step 12 shows too much battery drain. The app is unchanged. Option 2 above says "pictures
+on time through the day". That was too simple. What the setting does and doesn't do, from Android's
+documented rules and my reading of how Android is built, not from a test:
+
+- It takes Palisades out of Android's rationing by how recently you opened it. The pictures should come
+  on day 3 as they do on day 1.
+- It doesn't make the app wake a sleeping phone. The app's timer runs when the phone is next awake. With
+  the screen on, the picture should come shortly after the quarter hour; Android allows itself some slack
+  with this kind of timer, and step 6 shows how much on your phone. With the phone asleep the picture can
+  be later, and after a long time lying still it is drawn when you pick the phone up. So the catch-up of
+  option 1 still happens now and then. It should be rarer.
+- It adds no work of its own. The app does the same redraws; it is only allowed to do them on time.
+- Samsung keeps lists of its own on top of this setting (the battery setup before the phone steps).
 
 ## Pictures
 
@@ -161,14 +184,16 @@ Other figures:
    2 seconds above could be several on the phone. Steps 7 and 8 measure it.
 3. **Battery (PH1-02 says negligible) is an estimate.** If the phone were three times slower than the
    session machine, a day would be a bit over two minutes of one core. At a guessed 1 to 4 W for that
-   core, that is roughly 0.2 to 1% of the S25's battery (about 15 Wh), plus the cost of waking the phone
-   54 to 81 times a day. Each number in that sentence is a guess. Step 12 measures it.
+   core, that is roughly 0.2 to 1% of the S25's battery (about 15 Wh), plus the cost of starting the app
+   54 to 81 times a day (it doesn't wake the phone for a picture: its timer waits until the phone is
+   awake). Each number in that sentence is a guess. Step 12 measures it, with Unrestricted on.
 4. **How often Android lets the app run is not tested** (the conflict described near the top). While
-   the phone sleeps, and for an app you seldom open, Android holds scheduled runs back. Then the tile is
-   stale until you look: the launcher asks again when Start appears, the app draws one picture, and the
-   tile should catch up a second or two later. That catching up is tested in the session; how often it
-   will be needed on your phone is not. Samsung can also put apps you never open to sleep (Settings →
-   Battery → Background usage limits). Steps 13 and 14 show what really happens.
+   the phone sleeps, and for an app you seldom open, Android holds scheduled runs back. Unrestricted
+   should end the second of those, not the first. When a picture is late the tile is stale until you
+   look: the launcher asks again when Start appears, the app draws one picture, and the tile should
+   catch up a second or two later. That catching up is tested in the session; how often it will be
+   needed on your phone is not. Samsung can also put apps you never open to sleep, and I can't confirm
+   that Unrestricted prevents it (the battery setup below). Steps 13 to 15 show what really happens.
 5. The launcher's glide was built and tested with version 1's pictures. Version 2's are about a quarter
    bigger. I expect no difference, but only the phone shows it.
 6. The settings page's preview changes only when the new picture is drawn, a moment after the tap. The
@@ -180,6 +205,32 @@ Other figures:
 ## What only the phone can show
 
 You need launcher v0.9.197 or later (it plays the glide) and Palisades v0.1.10.
+
+### Battery setup (once)
+
+You chose to run Palisades as Unrestricted. Samsung keeps lists of its own on top of that setting, and I
+can't confirm that Unrestricted keeps an app off them. Samsung's developer page says an app that hasn't
+been used for about 3 days can be put to sleep (its scheduled runs restricted) and after 16 days into deep
+sleep (it does nothing until you open it), and it names only its "Never sleeping apps" list as the
+exception. It doesn't mention Unrestricted. Owners report that an app set to Unrestricted is no longer
+offered when you try to add it to that list. That may mean Samsung already counts it as exempt, but
+nobody from Samsung says so in what I found. I couldn't open Samsung's pages from the session, only
+search summaries of them. Palisades is exactly an app you never open, so check once:
+
+1. Settings → Apps → Palisades → Battery: **Unrestricted**.
+2. Settings → Battery → Background usage limits. Open **Sleeping apps**, then **Deep sleeping apps**.
+   Palisades should be in neither. If it is in one, remove it there.
+3. Open **Never auto sleeping apps**. If Palisades is listed, you are done. If not, tap **+** and add it.
+4. If **+** doesn't offer Palisades: set its Battery to Optimized (the screen of setup step 1), add it
+   with **+**, set Battery back to Unrestricted, and look at the list again.
+5. Tell me what you saw: was Palisades already on the list, did **+** offer it, and was it still listed
+   after setup step 4?
+
+The names are those of One UI 7 and 8; yours may differ a little ("Never sleeping apps"). Leave Power
+saving off on the test days, or tell me when it was on: it can limit the processor's speed, which
+changes the figures of steps 7, 8 and 12.
+
+### The steps
 
 1. Install Palisades v0.1.10 from its release page, over v0.1.6 if that is installed. Open **Palisades**
    from the app list. The page should match the first picture above: a **look** section on top with
@@ -198,9 +249,11 @@ You need launcher v0.9.197 or later (it plays the glide) and Palisades v0.1.10.
 5. Pick each design and flip the two "show" switches. Each change shows in the preview and on Start. Put
    them back (Horizon calendar, both on).
 6. **The glide.** Between 12:45 and 3:45 PM (from 12:30 on a medium tile), open Start a minute before a
-   quarter hour and keep it open until a minute after. Shortly after the quarter hour the Sun should
-   slide a short way down its path in about a second and a half, then stop. Tell me roughly how many
-   seconds after the quarter hour it moved, and whether it slid or jumped.
+   quarter hour and keep it open until the Sun has moved, or until five minutes after the quarter hour
+   (scroll Start a little now and then so the screen stays on). Shortly after the quarter hour the Sun
+   should slide a short way down its path in about a second and a half, then stop. Android allows itself
+   some slack with the app's timer, so "shortly" may be seconds or a few minutes. Tell me roughly how
+   long after the quarter hour it moved, and whether it slid or jumped.
 7. Straight after step 6, tap the tile and read the last line of the page: "Last redraw: 20 pictures in
    … s." Tell me the number and the tile's size.
 8. Do the same once in the morning, a few minutes after a quarter hour. The line should say "1 picture
@@ -211,12 +264,22 @@ You need launcher v0.9.197 or later (it plays the glide) and Palisades v0.1.10.
    picture, with stars.
 10. Next morning, without opening anything: the tile shows daylight and the new day's times.
 11. Turn **Live updates** off: the tile shows the cliffs in morning light with no Sun. Turn it on again.
-12. After a full day with the tile on Start: Android Settings → Battery → usage by app → Palisades. Tell
-    me the percentage.
-13. Leave the phone untouched for an hour or more in the afternoon, then open Start. If the tile shows
-    an old picture, it should jump to the right one within a second or two, without a glide. Tell me how
-    long it took, or if it stays stale.
-14. Two or three days later, without having opened the Palisades page in between and with the phone off
-    its charger: look at Start a few times through an afternoon. Tell me whether the tile is already
-    right when Start appears or jumps a moment later, and whether you still see it glide at a quarter
-    hour. That tells us how much Android is holding the app back, and whether option 2 above is worth it.
+12. After a full day with the tile on Start and Unrestricted on throughout: Android Settings → Battery →
+    usage by app → Palisades. Tell me the percentage and anything else that screen says about Palisades.
+    If Palisades isn't in the list, tell me that. This figure decides whether Unrestricted stays. If you
+    switch back to Optimized later, read it again after a full day.
+13. Leave the phone untouched for an hour or more in the afternoon, then open Start. The tile should be
+    right at once, or become right within a second or two. Unrestricted doesn't wake a sleeping phone
+    for each picture, so after an hour lying still the tile may have missed some: it then jumps to the
+    right picture, or slides if it missed only one quarter hour. Tell me where the phone was (lying
+    still, or carried), whether the tile was right at once, and if not how many seconds it took and
+    whether it slid or jumped. If it stays old, tell me how long you waited.
+14. Three or four days after you last opened the Palisades page (not sooner: Samsung's limit for an
+    unused app is about three days), with the phone off its charger: repeat step 6 once. If the Sun
+    slides as soon after the quarter hour as it did on day 1, nothing is holding the app back. If
+    nothing has moved five minutes after the quarter hour, something is: look at Apps → Palisades →
+    Battery and at the three lists of the battery setup, and tell me what they show. Tell me also what
+    you saw at your ordinary looks at Start that afternoon: right at once, or a jump a moment later.
+15. Later, and not needed for accepting the phase: about 17 days after you last opened the Palisades
+    page, look at Start once in daylight. Samsung's deep sleep for an unused app starts at 16 days. If
+    the tile is stale and stays stale, tell me.

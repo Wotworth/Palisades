@@ -14,6 +14,14 @@ the real Palisades cliff line, for a tile on the Windows 10 Mobile–style launc
   tile colour. Reports: docs/reports/V2-natural-colours.md (the look) and docs/reports/PH-1-natural.md
   (both looks in the app, with the phone steps).
 
+## Phone settings (Samsung)
+
+For a picture on time every quarter hour, Chris runs Palisades with its battery use set to
+**Unrestricted** (Settings → Apps → Palisades → Battery) and keeps it on **Never auto sleeping apps**
+(Settings → Battery → Background usage limits). Without the first, Android rations how often the app
+runs, and the tile catches up when Start is shown. Not yet confirmed on the phone: see the battery setup
+and steps 12 to 15 in docs/reports/PH-1-natural.md.
+
 ## Signing key (one-time, tablet browser)
 
 Releases are signed by CI with Palisades' own key, generated on 11 Dec 2026 and given to Chris as

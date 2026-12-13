@@ -107,7 +107,9 @@ Chris's spec of 11 Dec 2026, with IDs. MUST unless marked SHOULD or COULD.
   - PH1-02 Fully offline. Compute the day's path and seasonal stage once after midnight. Redraw the Sun dot
     every 15 minutes while the Sun is up in the drawn window; stop after it goes behind the cliffs.
     Negligible battery use. Version 2 (Chris, 13 Dec: "Every 15 minutes"): a new picture every 15 minutes
-    from first light until dark, and one for the night.
+    from first light until dark, and one for the night. Android decides when the app may run: on his
+    phone Chris sets Palisades' battery use to Unrestricted (13 Dec), and when a picture is late the tile
+    catches up as Start is shown (DECISIONS.md).
   - PH1-03 No location permission; the viewpoint constant only.
   - PH1-04 Tapping the tile opens tile settings only: design variant, solstice reference paths on/off,
     seasonal touches on/off, live updates on/off. Since 13 Dec also the look (GFX-08).
