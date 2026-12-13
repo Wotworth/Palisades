@@ -9,6 +9,43 @@ for the sky and the real color of the Palisades", as mockups to compare, "not ca
 
 All pictures are at the phone's real pixel size (Galaxy S25, 1 epx = 3 px) unless they say otherwise.
 
+## Zoomed in (second pass, 13 December)
+
+Chris, on the first version 2: "look good until I zoom in and then they look a little blocky and cartoon
+like. Please polish it better so it looks good even when zoomed in". Version 2 is redrawn. Every picture
+on this page is the new drawing; the first one is kept only in the "before" halves below.
+
+![The same pieces before and after, enlarged four times](../../mockups/v2/v2-zoom-before-after.png)
+
+![Six pieces of the phone-size tile enlarged four times](../../mockups/v2/v2-zoom.png)
+
+What changed:
+
+1. **True scale.** The first version 2 built the land from shapes sized in tile units: rock columns as
+   flat bars, crowns as overlapping discs, evergreens as dots. Enlarged, you saw the shapes. Now every
+   point of the land is worked out in metres on the real terrain (how far along the cliffs, how high up).
+   At the nearest cliffs one phone pixel covers about 5 m by 2.5 m, and things are drawn at their real
+   sizes: trees about 19 m tall, the rock's ribs 2 to 46 m apart.
+2. **Nine samples a pixel.** Each pixel of land is the average of 3 x 3 points (water: 2 x 2), the way a
+   camera's pixel averages what falls on it. Edges blend instead of stepping. A faint softness and a
+   one-level grain finish it.
+3. **Rock.** Ribs that bend, merge and stop instead of running the full height; clefts in shade;
+   buttress flanks turned toward or away from the Sun; shadows when the light rakes across the face; rust
+   weathering, dark seeps and pale scars; ledges at three levels carrying brush or snow; scree under the face.
+4. **Trees.** About 12,900 separate trees on the wide tile, each with a trunk and a crown and its own
+   height, lean and colour. Bare crowns are a haze of twigs you can see through; leafy crowns are lit as
+   rounded masses, darker underneath; evergreens are tiered spires standing in groups; trees on the rim
+   glow at their edges with the Sun behind them.
+5. **Water.** The mirror image is read from the finished land and ruffled more toward you. The ice has a
+   shelf along the far shore and softer floes.
+6. **Dusk.** The land keeps a blue light for longer after sunset, so the snow still reads.
+7. **Falling leaves** (fall, version 2 only) have a light and a dark side.
+
+What a zoom can show: the phone's wide tile is 696 by 342 pixels. Enlarging shows those same pixels
+bigger, so it goes soft. It should now look like an enlarged photograph and not like drawn shapes. The
+same code draws more detail when it is asked for more pixels: the close-up sheet below is drawn at twice
+the phone's size, not enlarged.
+
 ## Through one day (13 December)
 
 ![Version 1 and version 2 through the day](../../mockups/v2/v1-v2-today.png)
@@ -34,39 +71,51 @@ the three calendar ticks, the crossing ring, the Sun, the times line. Only the p
 |---|---|
 | Sky | Blue, deeper overhead and pale at the horizon; warm toward a low Sun; orange afterglow after sunset; dusk; night with stars and a faint glow from the city down the river. It follows the Sun's height. |
 | Sun | A white-hot disc inside a soft glare, yellower near the horizon. It shows through the bare winter trees as it sinks. |
-| Cliffs | The Palisades' grey-brown rock in columns, with rusty patches, ledges, and wooded gullies between buttresses. The heights and distances are the same terrain data as version 1 (TER-05). |
+| Cliffs | The Palisades' grey-brown rock, ribbed like its columns, with clefts, rust weathering, dark seeps, ledges and scree, and wooded gullies between buttresses. The heights and distances are the same terrain data as version 1 (TER-05). |
 | Light | The cliffs face east. In the morning the Sun is behind you and lights them; from early afternoon they are in their own shade, with the Sun in front of you. Farther cliffs are hazier. |
-| Woods | Individual tree crowns on the slope under the rock and along the ridge: bare with evergreens in winter, pink blossom and light green in spring, green in summer, each tree its own colour in fall (SEA-01 to SEA-03, same calendar as version 1). |
-| Snow and ice | Snow on the slope, the ledges and the ridge, blue in shade and white in sun; ice along the far shore in midwinter. |
+| Woods | Separate trees on the slope under the rock, on the ledges and along the rim: bare with stands of evergreens in winter, pink blossom and light green in spring, green in summer, fall colours by stand and by tree (SEA-01 to SEA-03, same calendar as version 1). |
+| Snow and ice | Snow on the slope, the ledges and the rim, blue in shade and white in sun; a shelf of ice along the far shore and floes in midwinter. |
 | River | Mirrors the sky and the cliffs, broken by ripples. Glitter only where the Sun reaches the water: the cliffs' shadow grows across the river as the Sun drops, and the glitter is gone once the Sun is behind them. |
 
 ## What I measured
 
-- Full test suite in the session, with pictures re-recorded: 44 tests, 0 failures (one run). `git status`
-  showed no change to any version 1 picture. The shrunk release build also builds.
-- Drawing one wide picture (696 x 342 px) on the session machine, mean of 5: version 1 18 ms and 180 kB;
-  version 2 103 ms and 244 kB. The phone was not measured.
+- Full test suite in the session, with pictures re-recorded: 45 tests, 0 failures, 0 errors (one run).
+  `git status` showed no change to any version 1 picture. Recording version 2's sheets twice gave
+  identical files. The shrunk release build also builds (unsigned in the session).
+- Drawing one wide picture (696 x 342 px) on the session machine, each figure the mean of 5 draws after
+  3 warm-ups: version 2 took 359, 362 and 364 ms in three runs (248 kB); version 1 took 11, 23 and 27 ms
+  in the same three runs (180 kB). The first version 2 took 103 ms (one run). The phone was not measured.
 
 ## What is estimated, missing or weak
 
 1. The colours come from what I know of the place and of how sky, diabase rock and woods look in that
    light. I did not sample a photo. You see these cliffs every day: tell me what is off.
-2. How much of the height is bare rock and how much is wooded slope is an estimate (about half each on the
+2. The skyline and its distances are measured terrain. The rock's ribs, clefts, stains and ledges and
+   the place of each tree are generated, not surveyed: they are the right kind of thing at the right
+   size, not the actual ones.
+3. How much of the height is bare rock and how much is wooded slope is an estimate (about half each on the
    high cliffs), as in version 1. The terrain data gives the skyline, not what grows on it.
-3. The sky is always clear. The app has no weather (it is offline by rule). I tried thin cloud; it looked
+4. Heights are drawn doubled, as in version 1 (direction d), so trees and rock ribs look taller and
+   slimmer than in life. Zoomed in, the bare winter woods read as fine upright streaks for that reason.
+5. Version 2 now costs about 0.36 s a picture on the session machine, about 15 to 30 times version 1.
+   See the last section.
+6. The sky is always clear. The app has no weather (it is offline by rule). I tried thin cloud; it looked
    artificial at this size, so I removed it.
-4. The stars are a fixed scatter, not the real constellations. There is no Moon.
-5. The glitter can run under the times line, as in version 1.
-6. Nothing here has run on a phone.
+7. The stars are a fixed scatter, not the real constellations. There is no Moon.
+8. The glitter can run under the times line, as in version 1.
+9. Nothing here has run on a phone.
 
 ## If version 2 goes into the app
 
-It needs three things that are not built:
+It needs four things that are not built:
 
 1. A choice in the settings page (version 1, version 2).
 2. The glide's Sun drawn the version 2 way (the layers are already the same, so the launcher needs no change).
 3. More updates. Version 1 only changes while the Sun's dot moves, in the afternoon. Version 2's sky also
    changes in the morning, at dusk and at night, so the tile would redraw through the whole day.
+4. The land drawn once per update and reused. The glide draws 20 pictures per update for each tile size;
+   at version 2's cost that is too slow if each picture starts from nothing. Only the Sun moves during a
+   glide, so the land and water would be drawn once and the 20 pictures made from that.
 
 ## Your decision
 

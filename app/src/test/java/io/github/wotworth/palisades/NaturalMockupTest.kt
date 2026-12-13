@@ -1,22 +1,38 @@
 package io.github.wotworth.palisades
 
 import android.app.Application
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.createFontFamilyResolver
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -30,6 +46,7 @@ import io.github.wotworth.palisades.ui.drawPalisadesTile
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -39,7 +56,8 @@ import java.time.ZoneId
 
 /**
  * Version 1 (the tile colour) beside version 2 (natural colours), Chris, 13 Dec: the same moments in both,
- * at the S25's density (1 epx = 1 dp = 3 px), written into /mockups/v2.
+ * at the S25's density (1 epx = 1 dp = 3 px), written into /mockups/v2. Also version 2 enlarged, because it
+ * has to look right zoomed in (Chris, 13 Dec).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -146,27 +164,57 @@ class NaturalMockupTest {
         }
     }
 
+    /** A wide tile drawn off screen, [px] pixels to the epx (3 is the phone). */
+    private fun bitmap(s: TileScene, look: Look, px: Int): ImageBitmap {
+        val density = Density(1f)
+        val measurer = TextMeasurer(createFontFamilyResolver(RuntimeEnvironment.getApplication()), density, LayoutDirection.Ltr)
+        val w = (TileSize.WIDE.w * px).toInt(); val h = (TileSize.WIDE.h * px).toInt()
+        val image = ImageBitmap(w, h)
+        CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(image), Size(w.toFloat(), h.toFloat())) {
+            drawPalisadesTile(s, look, TileSize.WIDE, measurer)
+        }
+        return image
+    }
+
+    /**
+     * Pieces of version 2's phone-size wide tile enlarged four times, the way a tablet enlarges a picture
+     * when you pinch it: each piece is 280 x 120 of the tile's 696 x 342 pixels.
+     */
+    @Test fun zoom() {
+        val rows = listOf(
+            Triple("13 Dec, 10:00 AM: the middle of the cliffs, in the Sun", clock(today, 10, 0), IntOffset(300, 180)),
+            Triple("13 Dec, 3:45 PM: the left of the cliffs, the Sun about to go behind them", clock(today, 15, 45), IntOffset(60, 185)),
+            Triple("20 Jan, 9:30 AM: ice on the river", clock(LocalDate.of(2027, 1, 20), 9, 30), IntOffset(300, 200)),
+            Triple("26 Apr, 9:30 AM: blossom and first leaves", clock(LocalDate.of(2027, 4, 26), 9, 30), IntOffset(300, 180)),
+            Triple("15 Jul, 9:30 AM: summer", clock(LocalDate.of(2027, 7, 15), 9, 30), IntOffset(300, 180)),
+            Triple("26 Oct, 9:30 AM: fall colour", clock(LocalDate.of(2027, 10, 26), 9, 30), IntOffset(300, 180)),
+        ).map { (label, sc, at) -> Triple(label, bitmap(sc, v2, 3), at) }
+        val piece = IntSize(280, 120)
+        captureRoboImage(File(out, "v2-zoom.png").path) {
+            Box(Modifier.background(Color.Black).padding(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BasicText("Version 2 zoomed in four times", style = style(22, light = true))
+                    BasicText("Each picture is a piece of the phone-size wide tile (280 by 120 of its 696 by 342 pixels) enlarged four times, as a tablet does when you pinch. The white marks and the text are the tile's own.",
+                        style = style(12, Color(0xFFBBBBBB)), modifier = Modifier.width(370.dp))
+                    for ((label, image, at) in rows) {
+                        BasicText(label, style = style(13))
+                        Image(BitmapPainter(image, at, piece, FilterQuality.High), null, Modifier.size(Dp(piece.width * 4 / 3f), Dp(piece.height * 4 / 3f)), contentScale = ContentScale.FillBounds)
+                    }
+                }
+            }
+        }
+    }
+
     /** What one wide picture costs to draw in each version (on the test machine, not the phone), printed for the report. */
     @Test fun cost() {
-        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
-        val density = androidx.compose.ui.unit.Density(1f)
-        val ltr = androidx.compose.ui.unit.LayoutDirection.Ltr
-        val measurer = androidx.compose.ui.text.TextMeasurer(androidx.compose.ui.text.font.createFontFamilyResolver(ctx), density, ltr)
         val s = clock(today, 15, 45)
-        fun draw(look: Look): android.graphics.Bitmap {
-            val image = androidx.compose.ui.graphics.ImageBitmap(696, 342)
-            androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(density, ltr, androidx.compose.ui.graphics.Canvas(image), androidx.compose.ui.geometry.Size(696f, 342f)) {
-                drawPalisadesTile(s, look, TileSize.WIDE, measurer)
-            }
-            return image.asAndroidBitmap()
-        }
         fun measure(look: Look): Pair<Long, Int> {
-            repeat(3) { draw(look) }
+            repeat(3) { bitmap(s, look, 3) }
             val t0 = System.nanoTime()
-            var bmp = draw(look)
-            repeat(4) { bmp = draw(look) }
+            var bmp = bitmap(s, look, 3)
+            repeat(4) { bmp = bitmap(s, look, 3) }
             val ms = (System.nanoTime() - t0) / 5_000_000
-            val bytes = java.io.ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.size()
+            val bytes = java.io.ByteArrayOutputStream().also { bmp.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.size()
             return ms to bytes / 1024
         }
         val a = measure(v1); val b = measure(v2)

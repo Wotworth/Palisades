@@ -27,6 +27,12 @@ gentle animation). Later builds on main draw the same tile as v0.1.6 until Chris
 - 13 Dec: "version 1" is the green look of v0.1.6. "Version 2" (natural colours: blue sky that follows the
   Sun, the Palisades' rock, lit woods, mirroring river) is drawn as mockups only, beside version 1:
   docs/reports/V2-natural-colours.md, pictures in mockups/v2. Not in the app. 44 tests pass in the session.
+- 13 Dec: version 2 redrawn so it holds up zoomed in (Chris: "blocky and cartoon like" when zoomed in):
+  the land worked out in metres at true scale, 9 samples a pixel, about 12,900 separate trees, shaded and
+  weathered rock. New pictures mockups/v2/v2-zoom.png and v2-zoom-before-after.png; the report has a new
+  first section. Still mockups only; version 1's pictures are unchanged. 45 tests pass in the session.
+  One wide picture now takes about 0.36 s to draw on the session machine (the first version 2: 0.10 s;
+  version 1: 0.01 to 0.03 s). The phone was not measured.
 
 ## Next
 
@@ -39,6 +45,9 @@ gentle animation). Later builds on main draw the same tile as v0.1.6 until Chris
 - Which look (asked 13 Dec): keep version 1; switch to version 2; or both, chosen in the app's settings
   (recommended, version 2 as the default). If version 2 goes in: redraw every 15 minutes from sunrise to
   the end of dusk and once for the night (recommended), or keep today's afternoon-only updates.
+  Version 2's drawing cost means the app must draw the land once per update and reuse it for the glide's
+  20 pictures (report, last section); that is part of building it.
+- Asked 13 Dec with the redrawn version 2: does it now hold up zoomed in, and what still looks wrong?
 - Offered 13 Dec, unanswered: remove the three calendar ticks above the cliffs, or make them a setting.
 
 ## Known issues

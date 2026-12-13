@@ -228,6 +228,14 @@ object PalisadesTokens {
         const val CITY_GLOW_ALPHA = 0.34f
         /** Fine grain: each pixel is rounded up or down at random, which hides the steps in smooth skies. */
         const val GRAIN = true
+        /**
+         * Each pixel of the land is the average of this many samples a side (3 = nine samples), and each pixel
+         * of the river of this many, so that edges and details finer than a pixel come out soft instead of blocky.
+         */
+        const val SUPERSAMPLE = 3
+        const val WATER_SAMPLES = 2
+        /** A camera lens's slight softness: the share each pixel of the land and the river takes from each neighbour (0 = none). */
+        const val LENS_SOFT = 0.1f
 
         /** Light: sunlight high and low, how much of it and of the sky's light a surface gets. */
         const val SUNLIGHT_HIGH = 0xFFFFF4E2L
@@ -238,6 +246,10 @@ object PalisadesTokens {
         const val AMBIENT = 0.43f
         const val AMBIENT_TINT = 0.5f
         const val NIGHT_FLOOR = 0.1f
+        /** After sunset the land keeps some light until the Sun is this far down, fading over this many degrees; it turns this much bluer (0..0.5). */
+        const val DUSK_END_EL = -12.0
+        const val DUSK_SPAN_EL = 14.0
+        const val DUSK_BLUE = 0.35f
         /** The cliff face looks this way (degrees from north): east-south-east. */
         const val FACE_AZ = 110.0
         /** The Sun is "in the west" (in front of the viewer) from this azimuth, fully after this many degrees more. */
@@ -257,60 +269,70 @@ object PalisadesTokens {
         const val RIM_REACH_DEG = 10f
         const val TRANSMIT = 0.3f
 
-        /** The Palisades' rock: weathered diabase (warm grey), rusty patches, columns and crevices. */
-        const val ROCK = 0xFF95877AL
+        /**
+         * The land is drawn at its true size, in metres, from the terrain file's distances. The Palisades'
+         * rock: weathered diabase (warm grey) rusting in patches, pale where rock has fallen away lately,
+         * dark where water seeps down it.
+         */
+        const val ROCK = 0xFF8C8074L
         const val ROCK_RUST = 0xFFA2714CL
         const val RUST = 0.6f
-        const val RUST_PATCH_EPX = 12f
-        /** Columns this wide, with finer fluting, toned this much; dark crevices between them. */
-        const val COLUMN_EPX = 1.9f
-        const val FLUTE_EPX = 0.7f
-        const val COLUMN_TONE = 0.1f
-        const val FLUTE_TONE = 0.045f
-        const val CREVICE_DARK = 0.34f
+        const val ROCK_PALE = 0xFFB9AC96L
+        const val ROCK_STAIN = 0.28f
         const val ROCK_TOP_LIGHT = 0.16f
-        /** Buttresses and the gullies between them: how wide, and how far their sides turn from the face (degrees). */
-        const val BUTTRESS_EPX = 9f
-        const val BUTTRESS_TURN_DEG = 55f
-        const val GULLY_SHADE = 0.2f
-        /** Ledges on the rock face (brush, or snow in winter): how long they run, how often, how thick. */
-        const val LEDGE_EPX = 8f
+        /** The face's ribs (columns in bundles) stand this far out, wander this far sideways as they climb; how dark the clefts between them. */
+        const val RIB_DEPTH_M = 11f
+        const val RIB_WANDER_M = 2.5f
+        const val ROCK_SHADE = 0.42f
+        /** Buttresses and the gullies between them: metres from one to the next, how far a buttress stands out; how far the woods cut through the rock in the gullies (0 never, 1 right to the top). */
+        const val BUTTRESS_M = 120f
+        const val BUTTRESS_DEPTH_M = 22f
+        const val CLIFF_BREAKS = 0.7f
+        /** Ledges on the rock face (brush, or snow in winter): how thick, how often, how strongly drawn; small trees on some. */
+        const val LEDGE_M = 1.4f
         const val LEDGE_GATE = 0.46f
-        const val LEDGE_THICK_EPX = 0.55f
         const val LEDGE_ALPHA = 0.8f
-        /** Rock shows where the skyline stands at least this high (degrees); lower hills are all woods. */
-        const val ROCK_FROM_DEG = 1.5f
-        const val ROCK_FULL_DEG = 3.2f
-        /** The wooded talus slope under the rock: its share of the height, its mottling, its darker foot; open scree. */
+        const val LEDGE_TREES = 0.35f
+        /** Rock shows where the cliffs stand at least this high above the river; lower hills are all woods. */
+        const val ROCK_FROM_M = 85f
+        const val ROCK_FULL_M = 130f
+        /** The wooded talus slope under the rock: its share of the height; open scree on it. */
         const val SLOPE_SHARE = 0.46f
-        const val SLOPE_DEPTH = 0.2f
         const val SCREE = 0.55f
-        /** One tree's crown on the slope, in epx; how much lighter its top is than its foot, and how dark the gaps between crowns. */
-        const val CROWN_W = 1.7f
-        const val CROWN_H = 1.4f
-        const val CROWN_LIGHT = 0.36f
-        const val CROWN_GAP = 0.3f
-        /** Bare woods: how much of the ground the twigs hide, and how much that varies in drifts. */
-        const val BARE_VEIL = 0.66f
-        const val BARE_DRIFT = 0.32f
-        /** Evergreens among the other trees: the share of the trees, how strongly they show, their colour. */
+        /** The woods: one tree to a plot this wide and this far up the slope from the next row; how tall the trees, give or take; the tallest. */
+        const val TREE_CELL_W_M = 8f
+        const val TREE_CELL_H_M = 4.5f
+        const val TREE_M = 19f
+        const val TREE_VARY_M = 6f
+        const val TREE_MAX_M = 27f
+        /** A crown's half-width as a share of the tree's height; half a trunk's width; the trunks' colour. */
+        const val CROWN_WIDE = 0.27f
+        const val TRUNK_M = 0.34f
+        const val TRUNK = 0xFF3E352FL
+        /** Bare trees: how much one crown of twigs hides, and how solid the woods behind the rim look through them. */
+        const val TWIG_ALPHA = 0.33f
+        const val BACK_WOODS = 0.62f
+        /** Patches of woods this many metres across leaf out, turn and drop their leaves together. */
+        const val PATCH_M = 140f
+        /** Evergreens among the other trees: their share of the trees in a stand, their colour. */
         const val EVERGREEN_SHARE = 0.16f
-        const val EVERGREEN = 0.6f
         const val EVERGREEN_COLOR = 0xFF34493AL
         const val GROUND = 0xFF86694EL
-        const val SHORE_DEG = 0.14f
+        /** The rocky shore: this high above the water. */
+        const val SHORE_M = 4f
         const val SHORE = 0xFF9A9288L
         const val LAND_MIN_DEG = 0.1f
-        /** Trees: the fine strip (about one phone pixel), true colours, and the distance at which a tree is its full height. */
-        const val STRIP_EPX = 0.34f
+        /** Land nearer than this (the viewer's own bank, at the edge of some views) is drawn as if it were this far off. */
+        const val NEAR_LIMIT_M = 800.0
+        /** The trees' true colours. */
         const val BARE = 0xFF78655FL
         const val SPRING_GREEN = 0xFF9DBA6AL
         const val SUMMER_GREEN = 0xFF4C7438L
-        const val TREE_REF_M = 2000.0
-        /** Snow: its colour, how much of it lies on the bare trees, the rock and the ground of the slope. */
+        /** Snow: its colour, how much of it lies on the bare trees, the evergreens, the rock and the ground of the slope. */
         const val SNOW = 0xFFEEF3FCL
         const val SNOW_GAIN = 1.12f
-        const val SNOW_ON_TREES = 0.42f
+        const val SNOW_ON_TREES = 0.26f
+        const val SNOW_ON_EVERGREEN = 0.4f
         const val SNOW_ON_ROCK = 0.16f
         const val SNOW_ON_SLOPE = 0.92f
 
@@ -335,6 +357,8 @@ object PalisadesTokens {
         const val GLITTER_DENSITY = 0.9f
         const val GLITTER_SHEEN = 0.25f
         const val ICE = 0xFFEEF3F8L
+        /** The falling leaves in fall: how much lighter their upper side is than their lower. */
+        const val LEAF_SHADE = 0.22f
         /** A soft darkening under the text line, for legibility: height in epx and strength at the bottom. */
         const val TEXT_SCRIM_EPX = 22f
         const val TEXT_SCRIM = 0.34f

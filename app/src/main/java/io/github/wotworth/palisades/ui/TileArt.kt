@@ -503,7 +503,7 @@ private fun DrawScope.drawCliffSeason(view: View, scene: TileScene, tile: TileSi
 }
 
 /** SEA-01 fall: a few falling leaves in front of the cliffs, tiny specks of the fall colours. */
-internal fun DrawScope.drawFallingLeaves(view: View, scene: TileScene, tile: TileSize, sky: Color) {
+internal fun DrawScope.drawFallingLeaves(view: View, scene: TileScene, tile: TileSize, sky: Color, shade: Float = 0f) {
     val s = scene.season
     val c = PalisadesTokens.SeasonColors
     fun ridge(x: Float) = view.y(scene.horizon.angleAt(view.az(x)))
@@ -516,7 +516,9 @@ internal fun DrawScope.drawFallingLeaves(view: View, scene: TileScene, tile: Til
         val col = mix(argb(c.FALL[(i * 2 + 1) % c.FALL.size]), sky, Dec.HAZE).copy(alpha = 0.9f)
         val lw = Dec.LEAF_EPX * (0.8f + 0.4f * hash01(i, 9))
         rotate(-50f + 100f * hash01(i, 10) - PalisadesTokens.Animation.LEAF_TURN_DEG * (1f - scene.eased), pivot = Offset(x, y)) {
-            drawOval(col, Offset(x - lw / 2, y - lw * 0.3f), Size(lw, lw * 0.6f))
+            if (shade <= 0f) drawOval(col, Offset(x - lw / 2, y - lw * 0.3f), Size(lw, lw * 0.6f))
+            // Version 2: lit from above and soft at the edge, rather than one flat colour.
+            else drawOval(Brush.linearGradient(listOf(tone(col, shade), tone(col, -shade)), Offset(x, y - lw * 0.3f), Offset(x, y + lw * 0.3f)), Offset(x - lw / 2, y - lw * 0.3f), Size(lw, lw * 0.6f))
         }
     }
 }
