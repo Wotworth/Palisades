@@ -86,6 +86,21 @@ class TileModelTest {
         assertEquals(LocalDate.of(2026, 12, 12), e.date); assertEquals("before", e.slot)
     }
 
+    /** ANI-01: a glide is one step. After a missed quarter hour (the phone asleep) the picture just changes, in both looks. */
+    @Test fun noGlideAfterAMissedQuarter() {
+        for (s in listOf(on, v2)) {
+            val a = TileModel.next(null, at(15, 0, 20), day, s)
+            // A late look still glides: 22 minutes on.
+            assertEquals("$s", a.dotAt, TileModel.next(a, at(15, 22, 0), day, s).glideFrom)
+            // The 3:15 look never ran: at 3:30 the Sun is two steps on.
+            val late = TileModel.next(a, at(15, 30, 5), day, s)
+            assertTrue("$s", late.slot.endsWith("-62")); assertNotNull(late.dotAt)
+            assertNull("no glide across a gap: $s", late.glideFrom); assertNull(late.glideFromVersion)
+            // From there the next step glides again.
+            assertEquals("$s", late.dotAt, TileModel.next(late, at(15, 45, 1), day, s).glideFrom)
+        }
+    }
+
     @Test fun settingsChangeTheVersion() {
         val a = TileModel.next(null, at(15, 0), day, on)
         val b = TileModel.next(a, at(15, 1), day, on.copy(seasonal = false))

@@ -477,6 +477,12 @@ object PalisadesTokens {
         const val DURATION_MS = 1500L
         /** ANI-01: pictures the app draws for the glide (the last one is the new tile); the launcher plays them over DURATION_MS. */
         const val GLIDE_FRAMES = 20
+        /**
+         * ANI-01: a glide is one step of the Sun. The tile glides only from a picture at most this much older than
+         * the new one (one and a half quarter hours). After a longer gap (the phone asleep, or Android holding the
+         * app back) the picture just changes: one picture to draw instead of twenty, so catching up is quick.
+         */
+        const val GLIDE_MAX_GAP_S = 1350L
         const val LEAF_DRIFT_EPX = 3f
         const val LEAF_TURN_DEG = 25f
     }

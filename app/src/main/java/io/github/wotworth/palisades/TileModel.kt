@@ -48,7 +48,7 @@ data class TileState(
     val slot: String,
     /** Epoch ms of the moment shown (the time of this quarter hour's update); null when the picture has none. */
     val dotAt: Long?,
-    /** ANI-01: epoch ms of the moment shown before this one (same day), for the glide; null: no glide. */
+    /** ANI-01: epoch ms of the moment shown before this one (same day, one step back), for the glide; null: no glide. */
     val glideFrom: Long?,
     val settings: TileSettings,
     val updatedAt: Long,
@@ -97,14 +97,18 @@ object TileModel {
     /**
      * The state at [now], given the one shown before ([previous]): unchanged while the slot is the same;
      * otherwise a new one, gliding from the previous moment if the Sun was up then too, today, with the
-     * same settings.
+     * same settings, and that moment is no more than one step back (a longer gap is caught up in one
+     * picture, without a glide).
      */
     fun next(previous: TileState?, now: Instant, day: SunDay, s: TileSettings): TileState {
         val slot = slot(now, day, s)
         val candidate = TileState(day.date, slot, null, null, s, now.toEpochMilli())
         if (candidate.sameShowing(previous)) return previous!!
         val timed = moving(slot) || slot.startsWith("dusk-")
-        val from = previous?.takeIf { moving(slot) && moving(it.slot) && it.date == day.date && it.dotAt != null && it.settings == s }?.dotAt
+        val from = previous?.takeIf {
+            moving(slot) && moving(it.slot) && it.date == day.date && it.dotAt != null && it.settings == s &&
+                now.toEpochMilli() - it.dotAt <= PalisadesTokens.Animation.GLIDE_MAX_GAP_S * 1000
+        }?.dotAt
         return candidate.copy(dotAt = if (timed) now.toEpochMilli() else null, glideFrom = from)
     }
 

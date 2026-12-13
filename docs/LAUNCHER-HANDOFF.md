@@ -5,13 +5,16 @@
 The glide asked for below is built: launcher v0.9.197, tile contract version 3, section 5a. The rest of
 this file is kept as the record of that request.
 
-Palisades v0.1.9 adds a second look, natural colours, which is its default. It stays inside contract
-version 3. What the launcher will see that is new:
+Palisades v0.1.9 added a second look, natural colours, which is its default (the build to use is v0.1.10).
+It stays inside contract version 3. What the launcher will see that is new:
 
 - **More versions a day.** A new picture every quarter hour from first light until dark, one at night and
   one after midnight: 54 a day in mid-December and 81 in late June, against 20 and 32 for the green look.
 - **A glide on some of them only.** `glide_frames` is 20 while the Sun is in the picture (afternoons) and
   0 at the other changes, where the launcher swaps the picture as for any tile.
+- **No glide after a missed step, in either look.** If the app's last picture is more than 22.5 minutes
+  older than the new one (the phone slept, or Android held the app back), `glide_frames` is 0. Before
+  v0.1.10 the app offered a glide across the whole gap.
 - **Bigger glide pictures.** Each is a whole picture, as before. For the S25's wide tile they are about
   257 kB each in natural colours (5.1 MB for the 20) and about 203 kB in the green look.
 - **A new version a few seconds after the quarter hour.** The app draws first and raises `version` when

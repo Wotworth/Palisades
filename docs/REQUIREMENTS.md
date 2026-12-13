@@ -85,7 +85,8 @@ Chris's spec of 11 Dec 2026, with IDs. MUST unless marked SHOULD or COULD.
 - ANI-01 (Chris, 11 Dec, Q2) On each refresh the Sun dot glides along the arc from its last position to the
   new one (1.5 s, ease-out); in fall the falling leaves drift down a little. Nothing moves between refreshes.
   Version 2 (13 Dec) refreshes through the whole day and glides only while the Sun is in the picture; at its
-  other refreshes the picture changes in one step (DECISIONS).
+  other refreshes the picture changes in one step. In both versions a glide is one quarter-hour step: after
+  a longer gap the picture changes in one step (DECISIONS).
 
 ## 7. Tile and text
 

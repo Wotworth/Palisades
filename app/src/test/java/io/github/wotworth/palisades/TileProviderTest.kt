@@ -273,6 +273,34 @@ class TileProviderTest {
         println("NATURAL-GLIDE-COST wide 696x342: pictures=${cost.pictures} ms=${cost.ms} kB=${dir.listFiles()!!.filter { it.name.contains("-wide-696x342-") && it.name.contains("-g") }.sumOf { it.length() } / 1024}")
     }
 
+    /**
+     * ANI-01, PH1-02: Android may hold the app back for hours (the phone asleep, an app seldom opened). The
+     * tile then catches up in one picture, without a glide across the gap; the next step glides again.
+     */
+    @Test fun aLongGapIsCaughtUpInOnePicture() {
+        for (palette in Palette.entries) {
+            SettingsStore(ctx).put(TileSettings(palette = palette))
+            val p = provider()
+            now = dec11(13, 7)
+            engine.update()
+            wide(p)                                         // the launcher has the 1:07 PM picture
+            val before = info(p).version
+            now = dec11(15, 7)                              // nothing ran for two hours
+            engine.update()
+            val late = info(p)
+            assertTrue("$palette", late.version != before)
+            assertEquals("$palette: no glide across the gap", 0, late.frames); assertEquals(0L, late.glideFrom)
+            assertEquals("$palette: one picture drawn", 1, engine.lastDrawCost()!!.pictures)
+            expectMissing { wide(p, "&glide=1") }
+            assertEquals(696, wide(p).width)
+            now = dec11(15, 22)                             // back in step: the Sun glides from 3:07 to 3:22
+            engine.update()
+            val next = info(p)
+            assertEquals("$palette", PalisadesTokens.Animation.GLIDE_FRAMES, next.frames)
+            assertEquals("$palette", late.version, next.glideFrom)
+        }
+    }
+
     /** Version 2 redraws all day but glides only while the Sun is in the picture; night is one picture. */
     @Test fun naturalThroughTheDay() {
         SettingsStore(ctx).put(TileSettings())

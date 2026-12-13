@@ -19,14 +19,18 @@ is in the numbered steps at the end; they replace the steps in [PH-1.md](PH-1.md
   on 21 June. Version 1 is as before: it changes only while its Sun dot moves, 20 and 32 times.
 - **ANI-01** Version 2 glides only while the Sun is in the picture: from about 12:45 PM until the Sun goes
   behind the cliffs in mid-December (wide tile), from about 6:15 PM in late June. At its other changes the
-  picture is swapped in one step. Version 1 glides at every change, as before.
+  picture is swapped in one step. Version 1 glides at every change of its dot, as before.
+- **ANI-01** In both looks a glide is one quarter-hour step. If the app missed a step (the phone was
+  asleep, or Android held the app back), it catches up with one picture and no glide. Before this build
+  it drew a glide across the whole gap.
 - **PH1-01** A new picture is now drawn in the background and handed to the launcher when it is finished.
   Until then the launcher keeps the picture before. This is the launcher's own rule (draw first, then
   announce), and version 2 needs it: its pictures take too long to draw while Start waits.
 - **PH1-04** With live updates off, version 2 shows one picture a day in mid-morning light: the cliffs
   sunlit, the path, the crossing ring and the times, no Sun.
-- Version 1 itself is unchanged: none of its committed pictures changed when re-recorded (the mockups,
-  the provider's three sizes, its glide frames).
+- Version 1's pictures are unchanged: none of its committed pictures changed when re-recorded (the
+  mockups, the provider's three sizes, its glide frames). Its one change in behaviour is the rule just
+  above.
 - The launcher needs no change ([LAUNCHER-HANDOFF.md](../LAUNCHER-HANDOFF.md), first section).
 
 Three things I decided that you may want different:
@@ -42,10 +46,29 @@ Three things I decided that you may want different:
    20 pictures in 2.1 s." It is how the phone tells you what drawing costs there, since you can't use adb.
    It isn't in the spec. Say the word and it goes.
 
+And one conflict between the spec and Android that needs your call (spec section 0.3):
+
+- **"Every 15 minutes" is Android's to grant.** PH1-02 asks for a redraw every 15 minutes at negligible
+  battery. Android decides when an app that isn't in use may run in the background. I expect the
+  quarter-hour pictures to come on time while the phone charges and for about a day after you last
+  opened the Palisades page, and to thin out to a few a day after that. This comes from Android's
+  documented rules, not from a test; Samsung adds rules of its own. When a picture is overdue, the tile
+  catches up as you look: the launcher asks when Start appears, the app draws one picture, and the tile
+  should change a second or two later, without a glide (step 13 times it). Your options:
+  1. **Leave it so** (what the build does; my recommendation to start with). No extra battery. The tile
+     is right a moment after you look, and it glides only when Android has let the app keep step.
+  2. **Set Palisades to "Unrestricted"** in Android's settings (Apps → Palisades → Battery). Android then
+     stops rationing it: pictures on time through the day, glides included, for more battery. Step 12
+     would tell you how much.
+  3. **Alarm-clock timing inside the app** (not built). The app would ask Android for its "Alarms &
+     reminders" permission and wake itself on each quarter hour. On time without touching settings, but
+     it is a new permission, the most battery of the three, and a rebuild. I would only build it if 1
+     and 2 don't satisfy you.
+
 ## Pictures
 
 The settings page on the default look (11 Dec, 3:07 PM). The "Last redraw" figure in this picture is an
-example: the session machine's, not a phone's.
+example: the session machine's, not a phone's. The version number is the build's, 0.1.10.
 
 ![The settings page, natural colours](PH-1-natural/settings.png)
 
@@ -69,10 +92,9 @@ over 1.5 seconds.
 
 ## What the tests proved
 
-One run of the whole suite in the session, with pictures re-recorded, after the last change to the app's
-code: **63 tests, 0 failures, 0 errors, 0 skipped**. After that I changed two lines of test code (the
-example figure in the settings picture, and which files one printed size adds up) and ran the two test
-classes they are in again: 23 of 23 passed. The shrunk release build builds (unsigned in the session).
+One run of the whole suite in the session, with pictures re-recorded, after the last change:
+**65 tests, 0 failures, 0 errors, 0 skipped**. The shrunk release build builds (unsigned in the session).
+CI ran the suite before this build's last change too: v0.1.9, 63 tests then.
 
 What those tests show, by behaviour:
 
@@ -81,7 +103,9 @@ What those tests show, by behaviour:
 2. Version 2's pictures through a day and when the next one is due, for 11 Dec 2026 and 21 Jun 2027
    (`naturalSlotsThroughTheDay`, `naturalUpdatesFromFirstLightUntilDark`, `naturalThroughTheDay`).
 3. Version 2 glides only between daytime pictures and only with the Sun in the frame
-   (`naturalGlidesOnlyWhileTheSunMoves`, `naturalGlideHours`).
+   (`naturalGlidesOnlyWhileTheSunMoves`, `naturalGlideHours`). In both looks a missed quarter hour is
+   caught up with one picture and no glide, and the next step glides again
+   (`noGlideAfterAMissedQuarter`, `aLongGapIsCaughtUpInOnePicture`).
 4. For a glide, the 20 glide pictures and the new tile are drawn before the launcher is told. Each is
    the exact size asked for and fully opaque. The last glide picture equals the new tile pixel for pixel,
    also when the launcher asks in the other order at another size (`naturalGlidePictures`).
@@ -99,14 +123,15 @@ What those tests show, by behaviour:
 
 ## What I measured (the session machine, not a phone)
 
-Drawing time for one change of the tile on 11 Dec, 3:07 to 3:22 PM. Each range is three runs of the same
-test (`redrawCosts`), one glide and one single picture per size in each run:
+Drawing time for one change of the tile on 11 Dec, 3:07 to 3:22 PM. Each range is four runs of the same
+test (`redrawCosts`), one glide and one single picture per size in each run. The fourth run was the
+slowest in every cell; the machine is shared, so the spread is its load as much as the code.
 
 | Tile on the S25 | Version 2: a glide (20 pictures) | Version 2: one picture | Version 1: a glide (21 pictures) | Version 1: one picture |
 |---|---|---|---|---|
-| medium, 342 × 342 px | 0.86 to 1.05 s | 0.13 to 0.16 s | 0.12 to 0.16 s | 0.010 to 0.012 s |
-| wide, 696 × 342 px | 2.06 to 2.12 s | 0.37 to 0.40 s | 0.26 to 0.27 s | 0.019 to 0.022 s |
-| large, 696 × 696 px | 3.13 to 3.37 s | 0.52 to 0.54 s | 0.44 to 0.53 s | 0.027 to 0.045 s |
+| medium, 342 × 342 px | 0.86 to 1.25 s | 0.13 to 0.19 s | 0.12 to 0.17 s | 0.010 to 0.015 s |
+| wide, 696 × 342 px | 2.06 to 2.32 s | 0.37 to 0.60 s | 0.26 to 0.36 s | 0.019 to 0.031 s |
+| large, 696 × 696 px | 3.13 to 4.40 s | 0.52 to 0.54 s | 0.44 to 0.63 s | 0.027 to 0.048 s |
 
 How often (from the tests, one run; the counts don't vary):
 
@@ -118,12 +143,13 @@ How often (from the tests, one run; the counts don't vary):
 Other figures:
 
 - The 20 glide pictures for the wide tile take 5,137 kB in the cache in version 2 (about 257 kB each) and
-  4,050 kB in version 1 (one run). They are deleted at the next change.
+  4,050 kB in version 1 (the same in two runs). They are deleted at the next change.
 - Writing a picture to its file: Android's PNG writer took 72 to 214 ms a picture; the app's own takes
   11 to 22 ms (means of 5, an earlier run in this session). That is why the app has its own.
-- My arithmetic from the tables, wide tile: a whole day of version 2 is about 45 seconds of drawing on
-  one processor core of the session machine (14 glides and 40 single pictures in December; 8 and 73 in
-  June). Version 1's day is about 4 seconds. So version 2 does roughly ten times the drawing.
+- My arithmetic from the tables, wide tile, taking 2.1 s a glide and 0.39 s a picture: a whole day of
+  version 2, with every picture on time, is about 45 seconds of drawing on one processor core of the
+  session machine (14 glides and 40 single pictures in December; 8 and 73 in June). Version 1's day is
+  about 4 seconds. So version 2 does roughly ten times the drawing.
 
 ## What is not proven, estimated or weak
 
@@ -135,10 +161,12 @@ Other figures:
    session machine, a day would be a bit over two minutes of one core. At a guessed 1 to 4 W for that
    core, that is roughly 0.2 to 1% of the S25's battery (about 15 Wh), plus the cost of waking the phone
    54 to 81 times a day. Each number in that sentence is a guess. Step 12 measures it.
-4. **Android may hold back a scheduled look** while the phone sleeps. Then the tile is stale until you
-   look: the launcher asks again when Start appears, the app draws, and the tile catches up some seconds
-   later. Samsung can also put apps you never open to sleep; if the tile stops updating by itself after
-   some days, that is the first thing to check (Settings → Battery → Background usage limits).
+4. **How often Android lets the app run is not tested** (the conflict described near the top). While
+   the phone sleeps, and for an app you seldom open, Android holds scheduled runs back. Then the tile is
+   stale until you look: the launcher asks again when Start appears, the app draws one picture, and the
+   tile should catch up a second or two later. That catching up is tested in the session; how often it will be
+   needed on your phone is not. Samsung can also put apps you never open to sleep (Settings → Battery →
+   Background usage limits). Steps 13 and 14 show what really happens.
 5. The launcher's glide was built and tested with version 1's pictures. Version 2's are about a quarter
    bigger. I expect no difference, but only the phone shows it.
 6. The settings page's preview changes only when the new picture is drawn, a moment after the tap. The
@@ -149,9 +177,9 @@ Other figures:
 
 ## What only the phone can show
 
-You need launcher v0.9.197 or later (it plays the glide) and Palisades v0.1.9.
+You need launcher v0.9.197 or later (it plays the glide) and Palisades v0.1.10.
 
-1. Install Palisades v0.1.9 from its release page, over v0.1.6 if that is installed. Open **Palisades**
+1. Install Palisades v0.1.10 from its release page, over v0.1.6 if that is installed. Open **Palisades**
    from the app list. The page should match the first picture above: a **look** section on top with
    Natural colours in green, and the preview in natural colours for the time of day (at night, a dark
    sky with stars).
@@ -183,5 +211,10 @@ You need launcher v0.9.197 or later (it plays the glide) and Palisades v0.1.9.
 11. Turn **Live updates** off: the tile shows the cliffs in morning light with no Sun. Turn it on again.
 12. After a full day with the tile on Start: Android Settings → Battery → usage by app → Palisades. Tell
     me the percentage.
-13. Leave the phone untouched for an hour or more in the afternoon, then open Start. The tile may show
-    the old picture for a few seconds and then catch up. Tell me if it stays stale.
+13. Leave the phone untouched for an hour or more in the afternoon, then open Start. If the tile shows
+    an old picture, it should jump to the right one within a second or two, without a glide. Tell me how
+    long it took, or if it stays stale.
+14. Two or three days later, without having opened the Palisades page in between and with the phone off
+    its charger: look at Start a few times through an afternoon. Tell me whether the tile is already
+    right when Start appears or jumps a moment later, and whether you still see it glide at a quarter
+    hour. That tells us how much Android is holding the app back, and whether option 2 above is worth it.
