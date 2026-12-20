@@ -231,7 +231,7 @@ class PhoneTest {
             // (the session machine's wide-tile glide), not a phone's.
             val cost = if (name == "settings") DrawCost(20, 2124) else null
             captureRoboImage(File(outNatural, "$name.png").path) {
-                MetroTheme { SettingsPage(s.settings, preview, "0.1.11", cost) {} }
+                MetroTheme { SettingsPage(s.settings, preview, "0.1.13", cost) {} }
             }
         }
         SettingsStore(c).put(TileSettings())

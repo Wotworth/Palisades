@@ -76,6 +76,8 @@ class TileEngine(
     /** Kept apart from the state, which is rewritten whole at each change. */
     private val sizes = context.getSharedPreferences("sizes", Context.MODE_PRIVATE)
     private val stats = context.getSharedPreferences("stats", Context.MODE_PRIVATE)
+    /** Launcher contract 4: whether the launcher tells this app when the tile is seen, and the pictures it may still show. */
+    private val view = context.getSharedPreferences("view", Context.MODE_PRIVATE)
     private val settingsStore = SettingsStore(context)
     private val dir get() = File(context.cacheDir, "tile").apply { mkdirs() }
     /** One picture is drawn at a time. Apart from the state's own lock, so reading the state never waits for a drawing. */
@@ -83,6 +85,15 @@ class TileEngine(
     @Volatile private var drawn = 0
     /** A redraw is waiting on [drawer]: one is enough, since it works out what is due when it starts. */
     private val queued = AtomicBoolean(false)
+    /** One `seen` call is worked out at a time; a second waits and then finds the first one's pictures. */
+    private val seenLock = Any()
+
+    /**
+     * PH1-02 with launcher contract 4 (Chris, 20 Dec, 1a): true once the launcher has said the tile was seen.
+     * From then on the tile changes only when it is seen ([seen]): nothing is drawn in the background and no
+     * looks are scheduled, apart from a settings change. Until then (an older launcher) the quarter-hour looks go on.
+     */
+    val onView: Boolean get() = view.getBoolean("on", false)
 
     val horizon: Horizon by lazy { context.assets.open(PalisadesTokens.Viewpoint.HORIZON_ASSET).use { Horizon.parse(it) } }
 
@@ -96,6 +107,8 @@ class TileEngine(
     }
 
     fun settings(): TileSettings = settingsStore.get()
+
+    fun now(): Instant = clock()
 
     /** Called when a new state has taken the old one's place (the settings page's preview). */
     @Volatile var onChange: (() -> Unit)? = null
@@ -132,7 +145,7 @@ class TileEngine(
     fun update(plan: Boolean = true): TileState {
         val now = clock()
         val shown = shown(now)
-        if (due(shown, now) !== shown && queued.compareAndSet(false, true)) drawer.execute {
+        if (wanted(shown, due(shown, now)) && queued.compareAndSet(false, true)) drawer.execute {
             queued.set(false)
             runCatching { publishDue() }
         }
@@ -142,8 +155,15 @@ class TileEngine(
 
     /** PH1-02: schedules the next look. */
     fun plan(now: Instant = clock()) {
-        Work.schedule(context, TileModel.nextUpdate(now, days(TileModel.dateAt(now))[0], settings()))
+        if (onView) Work.cancel(context)
+        else Work.schedule(context, TileModel.nextUpdate(now, days(TileModel.dateAt(now))[0], settings()))
     }
+
+    /**
+     * Whether [due] is drawn without being seen. Before launcher contract 4, any change; with it, only a
+     * settings change (its rule 3: notify only for changes that don't depend on being watched).
+     */
+    private fun wanted(shown: TileState, due: TileState): Boolean = due !== shown && (!onView || due.settings != shown.settings)
 
     /**
      * For the launcher's reads: the state shown. If the time has moved past it (the scheduled look was
@@ -153,7 +173,7 @@ class TileEngine(
     fun peek(): TileState {
         val now = clock()
         val shown = shown(now)
-        if (due(shown, now) === shown) return shown
+        if (!wanted(shown, due(shown, now))) return shown
         // Start the drawing, and make sure a scheduled look is on its way to see it through and plan the
         // next (a look already planned, the late one included, is kept).
         update(plan = false)
@@ -169,12 +189,47 @@ class TileEngine(
         val now = clock()
         val shown = shown(now)
         val due = due(shown, now)
-        if (due === shown) return
+        if (!wanted(shown, due)) return
         runCatching { predraw(due) }
         synchronized(this) { save(due) }
         synchronized(drawLock) { prune(due.version) }
         notifyLauncher()
         onChange?.invoke()
+    }
+
+    /**
+     * PH1-02, ANI-01, launcher contract 4 section 5b (Chris, 20 Dec): the tile has come on screen, or stayed on
+     * it until the time given in /info, showing version [shownVersion] at [tile], [w] x [h]. If the picture due
+     * now is another, its glide from the picture shown is drawn at that size and becomes the new version, which is
+     * returned once drawn (the launcher waits up to 8 s, and uses a later answer too). Otherwise [shownVersion]
+     * comes straight back. A second call meanwhile waits, then finds the first one's pictures.
+     */
+    fun seen(shownVersion: Long, tile: TileSize, w: Int, h: Int): Long = synchronized(seenLock) {
+        if (!onView) { view.edit().putBoolean("on", true).commit(); Work.cancel(context) }
+        remember(tile, w, h)
+        val now = clock()
+        val latest = shown(now)
+        val source = if (latest.version == shownVersion) latest else history().firstOrNull { it.version == shownVersion }
+        val fresh = TileModel.next(null, now, days(TileModel.dateAt(now))[0], settings())
+        if (source != null && source.sameShowing(fresh)) return shownVersion
+        // A picture this app no longer knows (from before an update): the launcher swaps to the latest.
+        if (source == null && latest.sameShowing(fresh)) return latest.version
+        val target = TileModel.seenFrom(source, fresh)
+        // Drawn already by a call that ended while this one waited.
+        if (latest.sameShowing(target) && latest.glideFromVersion == target.glideFromVersion) return latest.version
+        runCatching { predraw(target) }
+        synchronized(this) { save(target) }
+        synchronized(drawLock) { prune(target.version) }
+        onChange?.invoke()
+        target.version
+    }
+
+    /** The pictures published lately, newest first: a `seen` call names the one the launcher still shows. */
+    private fun history(): List<TileState> = view.getString("history", "")!!.split('\n').mapNotNull { decode(it) }
+
+    private fun keep(s: TileState) {
+        val list = (listOf(s) + history().filter { it.version != s.version }).take(PalisadesTokens.Launcher.HISTORY)
+        view.edit().putString("history", list.joinToString("\n") { encode(it) }).commit()
     }
 
     /** Waits until the drawing asked for so far is done: the scheduled work must not end before it. */
@@ -261,14 +316,33 @@ class TileEngine(
      * Version 2 redraws through the whole day, and glides only while the Sun is in the picture.
      */
     fun glideFrames(state: TileState, tile: TileSize): Int {
-        if (state.glideFromVersion == null) return 0
+        if (state.glideFromVersion == null || state.glideFrom == null) return 0
+        if (onView && state.settings.natural) return glideSize(state).first
         val track = track(state, tile, PalisadesTokens.Colors.ACCENT)
         if (track.size < 2) return 0
+        if (onView) return glideSize(state).first
         if (state.settings.natural) {
             val m = dotRadius(tile) * PalisadesTokens.Natural.SUN_BLOOM_RADIUS
             if (track.none { it.x > -m && it.x < tile.w + m && it.y > -m && it.y < tile.h }) return 0
         }
         return PalisadesTokens.Animation.GLIDE_FRAMES
+    }
+
+    /** ANI-01: how long [state]'s glide plays, in ms. */
+    fun glideMs(state: TileState): Long = if (onView) glideSize(state).second else PalisadesTokens.Animation.DURATION_MS
+
+    /**
+     * Chris's 2a (20 Dec): a quarter hour's glide is 20 pictures in 1.5 s; the longer since the picture shown,
+     * the longer and the more pictures, up to 30 in 5 s for four hours or more.
+     */
+    private fun glideSize(state: TileState): Pair<Int, Long> {
+        val a = PalisadesTokens.Animation
+        val quarter = PalisadesTokens.Live.UPDATE_MINUTES / 60.0
+        val f = ((TileModel.glideHours(state) - quarter) / (a.GLIDE_LONG_GAP_H - quarter)).coerceIn(0.0, 1.0)
+        return Pair(
+            a.GLIDE_FRAMES + Math.round(f * (a.GLIDE_FRAMES_MAX - a.GLIDE_FRAMES)).toInt(),
+            a.DURATION_MS + Math.round(f * (a.GLIDE_LONG_MS - a.DURATION_MS)),
+        )
     }
 
     private fun track(state: TileState, tile: TileSize, accent: Long): List<DotPoint> =
@@ -302,16 +376,26 @@ class TileEngine(
         if (state.settings.natural) {
             val from = Instant.ofEpochMilli(state.glideFrom!!)
             val look = state.settings.look()
-            val landNew = naturalLand(scene, look, tile, w)
-            val landOld = naturalLand(scene.at(from), look, tile, w)
+            // The cliffs and river at the glide's ends, and between them on a long glide (the light on them changes
+            // through dusk), blended between the nearest two for each picture.
+            val a = PalisadesTokens.Animation
+            val span = (scene.now.toEpochMilli() - from.toEpochMilli()).coerceAtLeast(1L)
+            val keys = (2 + (span / 3_600_000.0 / a.LAND_KEY_HOURS).toInt()).coerceAtMost(a.LAND_KEYS_MAX)
+            val lands = (0 until keys).map { j ->
+                if (j == keys - 1) naturalLand(scene, look, tile, w)
+                else naturalLand(scene.at(Instant.ofEpochMilli(from.toEpochMilli() + span * j / (keys - 1))), look, tile, w)
+            }
+            val landNew = lands.last()
             files.forEachIndexed { i, f ->
                 val moment = scene.at(scene.now, from, (i + 1f) / n)
-                val land = if (i == n - 1) landNew else blendImages(landOld, landNew, moment.eased)
+                val p = moment.eased * (keys - 1)
+                val k = p.toInt().coerceAtMost(keys - 2)
+                val land = if (i == n - 1) landNew else blendImages(lands[k], lands[k + 1], p - k)
                 write(render(context, moment, state.settings, tile, w, h, Layer.FULL, land), f)
                 // Each in-between land is used once: give its memory back now, not when Android gets round to it.
                 if (land !== landNew) land.asAndroidBitmap().recycle()
             }
-            landOld.asAndroidBitmap().recycle(); landNew.asAndroidBitmap().recycle()
+            lands.forEach { it.asAndroidBitmap().recycle() }
             // The last one is the new tile, to the pixel: keep it as that too.
             val full = pictureFile(state, tile, w, h, accent, Layer.FULL.name.lowercase())
             if (!full.exists()) {
@@ -364,6 +448,7 @@ class TileEngine(
                     palette = prefs.getString("palette", null)?.let { Palette.valueOf(it) } ?: Palette.ACCENT,
                 ),
                 updatedAt = prefs.getLong("updatedAt", 0),
+                glideFromVersion = if (prefs.contains("glideFromVersion")) prefs.getLong("glideFromVersion", 0) else null,
             )
         }.getOrNull()
     }
@@ -378,8 +463,24 @@ class TileEngine(
             putBoolean("solsticePaths", s.settings.solsticePaths); putBoolean("seasonal", s.settings.seasonal); putBoolean("live", s.settings.live)
             putString("palette", s.settings.palette.name)
             putLong("updatedAt", s.updatedAt)
+            s.glideFromVersion?.let { putLong("glideFromVersion", it) }
         }.commit()
+        keep(s)
     }
+
+    private fun encode(s: TileState): String = listOf(
+        s.date, s.slot, s.dotAt ?: "", s.glideFrom ?: "", s.settings.direction.name, s.settings.solsticePaths, s.settings.seasonal,
+        s.settings.live, s.settings.palette.name, s.updatedAt, s.glideFromVersion ?: "",
+    ).joinToString("|")
+
+    private fun decode(line: String): TileState? = runCatching {
+        val p = line.split('|')
+        TileState(
+            date = LocalDate.parse(p[0]), slot = p[1], dotAt = p[2].toLongOrNull(), glideFrom = p[3].toLongOrNull(),
+            settings = TileSettings(Direction.valueOf(p[4]), p[5].toBooleanStrict(), p[6].toBooleanStrict(), p[7].toBooleanStrict(), Palette.valueOf(p[8])),
+            updatedAt = p[9].toLong(), glideFromVersion = p[10].toLongOrNull(),
+        )
+    }.getOrNull()
 
     companion object {
         val URI: Uri = Uri.parse("content://${PalisadesTokens.Launcher.AUTHORITY}")

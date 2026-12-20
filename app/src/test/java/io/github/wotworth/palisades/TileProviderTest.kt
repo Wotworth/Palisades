@@ -100,7 +100,7 @@ class TileProviderTest {
     /** wp-launcher docs/external-tiles.md section 2: the info row. */
     @Test fun infoRow() {
         provider().query(Uri.parse("$base/info"), null, null, null, null)!!.use { c ->
-            assertEquals(listOf("title", "version", "updated_at", "next_update_at", "sizes", "label", "glide_frames", "glide_ms", "glide_from"), c.columnNames.toList())
+            assertEquals(listOf("title", "version", "updated_at", "next_update_at", "sizes", "label", "glide_frames", "glide_ms", "glide_from", "on_view"), c.columnNames.toList())
             assertEquals(1, c.count); c.moveToFirst()
             assertEquals("Palisades", c.getString(0))
             assertEquals(engine.shown().version, c.getLong(1))

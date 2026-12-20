@@ -86,7 +86,10 @@ Chris's spec of 11 Dec 2026, with IDs. MUST unless marked SHOULD or COULD.
   new one (1.5 s, ease-out); in fall the falling leaves drift down a little. Nothing moves between refreshes.
   Version 2 (13 Dec) refreshes through the whole day and glides only while the Sun is in the picture; at its
   other refreshes the picture changes in one step. In both versions a glide is one quarter-hour step: after
-  a longer gap the picture changes in one step (DECISIONS).
+  a longer gap the picture changes in one step (DECISIONS). With wp-launcher's tile contract 4 (Chris,
+  20 Dec) the tile changes only when it is seen: it glides from the picture last seen to now, through
+  dusk and night in version 2, 1.5 s for a quarter hour up to 5 s for four hours or more; a picture from
+  an earlier day glides from today's dark sky before first light (DECISIONS).
 
 ## 7. Tile and text
 
@@ -109,7 +112,8 @@ Chris's spec of 11 Dec 2026, with IDs. MUST unless marked SHOULD or COULD.
     Negligible battery use. Version 2 (Chris, 13 Dec: "Every 15 minutes"): a new picture every 15 minutes
     from first light until dark, and one for the night. Android decides when the app may run: on his
     phone Chris sets Palisades' battery use to Unrestricted (13 Dec), and when a picture is late the tile
-    catches up as Start is shown (DECISIONS.md).
+    catches up as Start is shown (DECISIONS.md). With launcher contract 4 (20 Dec) no picture is drawn in
+    the background: the launcher tells the app when the tile comes on screen, and it draws then.
   - PH1-03 No location permission; the viewpoint constant only.
   - PH1-04 Tapping the tile opens tile settings only: design variant, solstice reference paths on/off,
     seasonal touches on/off, live updates on/off. Since 13 Dec also the look (GFX-08).

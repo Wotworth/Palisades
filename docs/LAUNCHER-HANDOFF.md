@@ -48,7 +48,18 @@ unchanged.
 The rest of contract 3 stays: draw first, then raise `version`, then notify; pictures at the exact size;
 `/info` on notify.
 
-### What Palisades will do (Chris chose on 20 Dec; built once the launcher's side is released)
+### What Palisades does (Chris chose on 20 Dec; built 20 Dec, v0.1.13, to contract 4 as in wp-launcher ba4bcc3, section 5b)
+
+Built as below, with these details:
+
+- Until the launcher's first `seen` call the app keeps its quarter-hour looks (an older launcher still gets
+  a tile that keeps time). From the first `seen` call on, it plans no looks and draws nothing in the
+  background except after a settings change.
+- The app keeps its last 8 published versions, so `shown` can be any of them. A `shown` it doesn't know
+  (a picture from before the update) gets the latest picture without a glide: the launcher swaps.
+- Glide length: 20 pictures in 1.5 s for a quarter hour, straight up to 30 pictures in 5 s for four hours
+  or more. Version 1 (the tile colour) glides its Sun dot along today's path only; a new day swaps.
+- A second `seen` that waited while the first one drew returns the first one's version.
 
 - Set `on_view` = 1.
 - On `seen`: draw a glide from the state of version `shown` to now, at the given size, raise `version`
@@ -62,7 +73,7 @@ The rest of contract 3 stays: draw first, then raise `version`, then notify; pic
 - Notify only for a change Chris makes in the app's settings (no glide: `glide_frames` 0).
 - `next_update_at`: the next quarter hour, so a tile left on screen keeps sliding every 15 minutes.
 
-### Phone check once both sides are built
+### Phone check (docs/reports/PH-1-seen.md has the steps)
 
 Chris leaves Start on another page for an hour in the afternoon, then swipes back: the Sun should slide
 from where it was an hour ago to where it is now. He does the same across sunset: the sky should pass

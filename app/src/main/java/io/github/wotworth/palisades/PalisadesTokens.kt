@@ -481,6 +481,22 @@ object PalisadesTokens {
          * app back) the picture just changes: one picture to draw instead of twenty, so catching up is quick.
          */
         const val GLIDE_MAX_GAP_S = 1350L
+
+        /*
+         * PH1-02, ANI-01 with launcher contract 4 (the tile changes only when it is seen; Chris, 20 Dec, 2a): the
+         * glide runs from the picture last seen to now. A quarter hour away glides in DURATION_MS with GLIDE_FRAMES
+         * pictures; longer away, longer and with more pictures, up to GLIDE_LONG_MS and GLIDE_FRAMES_MAX after
+         * GLIDE_LONG_GAP_H hours or more (straight between). The launcher allows 200 to 5000 ms and 30 pictures.
+         */
+        const val GLIDE_LONG_MS = 5000L
+        const val GLIDE_FRAMES_MAX = 30
+        const val GLIDE_LONG_GAP_H = 4.0
+        /**
+         * Version 2's long glides: the cliffs and river are worked out at the glide's two ends and one more time
+         * for each this many hours between (the light on them changes through dusk), at most LAND_KEYS_MAX times.
+         */
+        const val LAND_KEY_HOURS = 2.0
+        const val LAND_KEYS_MAX = 5
         const val LEAF_DRIFT_EPX = 3f
         const val LEAF_TURN_DEG = 25f
     }
@@ -578,6 +594,8 @@ object PalisadesTokens {
         /** Tile sizes the launcher has asked for are remembered; the newest of them are drawn ahead when the picture changes (one tile per app). */
         const val REMEMBERED_SIZES = 6
         const val PREDRAW_SIZES = 1
+        /** Launcher contract 4: the pictures published last that a `seen` call may name as the one shown. */
+        const val HISTORY = 8
         /** The scheduled work waits at most this long for a new state's pictures to be drawn. */
         const val SETTLE_SECONDS = 60L
         /** Pictures kept in the cache for the current state (sizes, layers and glide frames), oldest removed first. */

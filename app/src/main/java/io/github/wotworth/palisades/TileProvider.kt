@@ -34,6 +34,9 @@ import java.time.Instant
  * - `/picture?size=medium|wide|large&w=<px>&h=<px>&accent=<AARRGGBB hex>&layer=full|back|front|leaves`: PNG.
  * - `/dot?size=…`: the Sun dot's glide (ANI-01), rows [DOT_COLUMNS], in tile epx; empty without a dot.
  * - `call("refresh")`: Start is showing; brings the state up to date. Returns `version`.
+ * - Launcher contract 4 (its docs/tile-contract.md section 5b; Chris, 20 Dec): `/info` has `on_view` = 1, and the
+ *   launcher calls `call("seen")` with `shown`, `size`, `w`, `h` when the tile comes on screen and at each
+ *   `next_update_at` while it stays there. The tile changes only then, gliding from the picture last seen.
  * - `notifyChange` on `content://io.github.wotworth.palisades.tile` whenever the picture changes.
  */
 open class TileProvider : ContentProvider() {
@@ -108,25 +111,40 @@ open class TileProvider : ContentProvider() {
         check()
         return when (method) {
             "refresh" -> Bundle().apply { putLong("version", engine().update().version) }
+            "seen" -> {
+                val e = extras ?: Bundle()
+                val l = Launcher
+                val tile = sizeOf(e.getString("size"))
+                val w = e.getInt("w").takeIf { it in l.PICTURE_MIN_PX..l.PICTURE_MAX_PX }
+                val h = e.getInt("h").takeIf { it in l.PICTURE_MIN_PX..l.PICTURE_MAX_PX }
+                val shown = e.getLong("shown")
+                // Without the tile's pixels there is nothing to draw at: the picture shown stays.
+                Bundle().apply { putLong("version", if (w == null || h == null) shown else engine().seen(shown, tile, w, h)) }
+            }
             else -> null
         }
     }
 
     /** The tile layout for `size`; a small tile (not offered) gets the medium layout scaled down. */
-    private fun size(uri: Uri): TileSize = when (val s = uri.getQueryParameter("size")) {
+    private fun size(uri: Uri): TileSize = sizeOf(uri.getQueryParameter("size"))
+
+    private fun sizeOf(s: String?): TileSize = when (s) {
         "small" -> TileSize.MEDIUM
         else -> TileSize.entries.firstOrNull { it.label == s } ?: TileSize.WIDE
     }
 
     private fun infoRow(s: TileState): Cursor {
         val day = engine().days(s.date)[0]
-        val next = TileModel.nextUpdate(Instant.ofEpochMilli(s.updatedAt), day, s.settings)  // when this picture next changes
+        // When this picture next changes. Contract 4: the launcher calls `seen` then, if the tile is on screen.
+        val e = engine()
+        val next = if (e.onView) TileModel.nextUpdate(e.now(), e.days(TileModel.dateAt(e.now()))[0], s.settings)
+            else TileModel.nextUpdate(Instant.ofEpochMilli(s.updatedAt), day, s.settings)
         return MatrixCursor(INFO_COLUMNS).apply {
             // Frames exist only if the Sun has a track to move along and, for version 2, is in the picture,
             // which depends on the tile's size: the one on Start is the size asked for last.
             val frames = engine().glideFrames(s, engine().lastAsked()?.first ?: TileSize.WIDE)
             addRow(arrayOf<Any?>(context!!.getString(R.string.app_name), s.version, s.updatedAt, next.toEpochMilli(), Launcher.SIZES, 0,
-                frames, if (frames > 0) PalisadesTokens.Animation.DURATION_MS else 0L, if (frames > 0) s.glideFromVersion else 0L))
+                frames, if (frames > 0) engine().glideMs(s) else 0L, if (frames > 0) s.glideFromVersion else 0L, 1))
         }
     }
 
@@ -168,6 +186,6 @@ open class TileProvider : ContentProvider() {
             "medium_epx", "wide_epx", "large_epx", "halo_radius", "halo_alpha",
         )
         val DOT_COLUMNS = arrayOf("t", "x_epx", "y_epx")
-        val INFO_COLUMNS = arrayOf("title", "version", "updated_at", "next_update_at", "sizes", "label", "glide_frames", "glide_ms", "glide_from")
+        val INFO_COLUMNS = arrayOf("title", "version", "updated_at", "next_update_at", "sizes", "label", "glide_frames", "glide_ms", "glide_from", "on_view")
     }
 }

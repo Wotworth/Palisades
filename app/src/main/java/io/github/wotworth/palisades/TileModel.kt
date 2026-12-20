@@ -52,20 +52,16 @@ data class TileState(
     val glideFrom: Long?,
     val settings: TileSettings,
     val updatedAt: Long,
+    /**
+     * ANI-01: the version of the picture the glide starts from (the one shown before), or null without a glide.
+     * The launcher plays the glide only from that picture.
+     */
+    val glideFromVersion: Long? = null,
 ) {
-    /** Changes whenever the picture changes. */
-    val version: Long get() = listOf(date, slot, dotAt, settings).hashCode().toLong() and 0xFFFFFFFFL
+    /** Changes whenever the picture or its glide changes. */
+    val version: Long get() = listOf(date, slot, dotAt, settings, glideFromVersion).hashCode().toLong() and 0xFFFFFFFFL
 
     fun sameShowing(o: TileState?) = o != null && o.date == date && o.slot == slot && o.settings == settings
-
-    /**
-     * ANI-01: the version of the picture the glide starts from (the previous quarter hour's, same
-     * settings), or null without a glide. The launcher plays the glide only from that picture.
-     */
-    val glideFromVersion: Long? get() = glideFrom?.let { from ->
-        val quarter = Instant.ofEpochMilli(from).atZone(TileModel.zone).toLocalTime().toSecondOfDay() / (PalisadesTokens.Live.UPDATE_MINUTES * 60)
-        TileState(date, (if (settings.natural) "sky-" else "dot-") + quarter, from, null, settings, 0).version
-    }
 }
 
 /** PH1-02: the update rules, without Android (unit-tested). */
@@ -109,8 +105,52 @@ object TileModel {
             moving(slot) && moving(it.slot) && it.date == day.date && it.dotAt != null && it.settings == s &&
                 now.toEpochMilli() - it.dotAt <= PalisadesTokens.Animation.GLIDE_MAX_GAP_S * 1000
         }?.dotAt
-        return candidate.copy(dotAt = if (timed) now.toEpochMilli() else null, glideFrom = from)
+        return candidate.copy(dotAt = if (timed) now.toEpochMilli() else null, glideFrom = from, glideFromVersion = from?.let { previous.version })
     }
+
+    /**
+     * PH1-02, ANI-01 with launcher contract 4 (Chris, 20 Dec): the tile changes only when it is seen, and glides
+     * from the picture last seen, [source], to [target], the one due now. Returns the moment the glide starts from,
+     * or null when the picture just changes: other settings (a settings change is not a glide), live updates off,
+     * or nothing to move between. Version 2 glides through the whole day, night and dusk included; a picture from an
+     * earlier day starts from today's dark sky before first light (Chris's 3a). Version 1 glides the Sun dot along
+     * today's path only.
+     */
+    fun glideStart(source: TileState, target: TileState): Instant? {
+        val s = target.settings
+        if (source.settings != s || !s.live) return null
+        val from = if (s.natural) {
+            if (source.date != target.date) startOfNight(target.date) else moment(source)
+        } else source.dotAt?.takeIf { source.date == target.date }?.let { Instant.ofEpochMilli(it) }
+        val to = if (s.natural) moment(target) else target.dotAt?.let { Instant.ofEpochMilli(it) }
+        if (from == null || to == null || !from.isBefore(to)) return null
+        return from
+    }
+
+    /** The state [target] gliding from [source], or [target] alone without a glide (see [glideStart]). */
+    fun seenFrom(source: TileState?, target: TileState): TileState {
+        val from = source?.let { glideStart(it, target) }
+        return target.copy(glideFrom = from?.toEpochMilli(), glideFromVersion = from?.let { source.version })
+    }
+
+    /** How far a glide moves in time, in hours (0 without one). */
+    fun glideHours(state: TileState): Double {
+        val from = state.glideFrom ?: return 0.0
+        val to = (if (state.settings.natural) moment(state) else state.dotAt?.let { Instant.ofEpochMilli(it) }) ?: return 0.0
+        return (to.toEpochMilli() - from) / 3_600_000.0
+    }
+
+    /** Version 2: the moment [state]'s light is taken at (see [scene]). */
+    fun moment(state: TileState): Instant? {
+        state.dotAt?.let { return Instant.ofEpochMilli(it) }
+        return when (state.slot) {
+            "night-am" -> startOfNight(state.date)
+            "night-pm" -> state.date.plusDays(1).atStartOfDay(zone).toInstant().minusSeconds(60)
+            else -> null
+        }
+    }
+
+    private fun startOfNight(date: LocalDate): Instant = date.atStartOfDay(zone).toInstant().plusSeconds(60)
 
     /**
      * When the tile next needs a look. Version 1: the path's start, the next quarter hour, just after
@@ -146,12 +186,7 @@ object TileModel {
         if (state.settings.natural) {
             // Version 2's light comes from the moment shown. Night is one picture, taken well inside it;
             // with live updates off it is a mid-morning light, the cliffs lit and no Sun in view.
-            val start = day.date.atStartOfDay(zone).toInstant()
-            val t = dot ?: when (state.slot) {
-                "night-am" -> start.plusSeconds(60)
-                "night-pm" -> start.plusSeconds(86_400 - 60)
-                else -> day.solarNoon.minusSeconds((PalisadesTokens.Natural.STILL_BEFORE_NOON_H * 3600).toLong())
-            }
+            val t = moment(state) ?: day.solarNoon.minusSeconds((PalisadesTokens.Natural.STILL_BEFORE_NOON_H * 3600).toLong())
             return TileScene(day = day, now = t, horizon = day.horizon, june = june, december = december, equinox = equinox, accent = accent, live = state.slot != "day")
         }
         return TileScene(

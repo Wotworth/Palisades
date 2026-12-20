@@ -28,6 +28,11 @@ object Work {
         runCatching { WorkManager.getInstance(c).enqueueUniqueWork(NAME, ExistingWorkPolicy.REPLACE, req) }
     }
 
+    /** Launcher contract 4: no looks at all; the tile changes when it is seen. */
+    fun cancel(c: Context) {
+        runCatching { WorkManager.getInstance(c).cancelUniqueWork(NAME) }
+    }
+
     /** Makes sure a look is planned: one at once if none is (a new install, or a chain of looks that broke). */
     fun ensure(c: Context) {
         runCatching { WorkManager.getInstance(c).enqueueUniqueWork(NAME, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<UpdateWorker>().build()) }
@@ -63,8 +68,9 @@ class PalisadesApp : Application() {
     override fun onCreate() {
         super.onCreate()
         // A new install, or looks that stopped being planned: start them (again). A look already planned
-        // is left alone, the one this process may have been started for included.
-        Work.ensure(this)
+        // is left alone, the one this process may have been started for included. Once the launcher tells the app
+        // when the tile is seen (contract 4) there are no looks to plan.
+        if (!engine.onView) Work.ensure(this)
     }
 }
 
