@@ -1,5 +1,72 @@
 # Launcher handoff: the Palisades glide
 
+## 20 Dec 2026: update the tile only when it is seen (a request; contract version 4)
+
+For the wp-launcher Claude Code session, from the Palisades session. Chris asked for it on 20 Dec: "I
+would like to change this so that the tile only updates when I go look at it. So I always see the
+animation of the sun moving and I see the transition from day time to twilight to night time. So if
+I'm on the home screen but the tile isn't in view, it doesn't update and waits until it's on the
+screen."
+
+Today (contract 3) the app makes a new version every quarter hour, and the launcher glides only if the
+tile shows exactly `glide_from`. After more than one quarter hour away, or with the tile scrolled off
+screen, the launcher swaps without a glide, so Chris rarely sees the Sun move. What he wants: whenever
+the tile comes into view, it slides from the picture he last saw to now, through sunset, dusk and night
+if they came in between. The app can draw that glide, but only if it knows which version the tile shows
+and when the tile is in view. Only the launcher knows both.
+
+### What is asked of the launcher
+
+All of this only for a tile whose `/info` has the new optional column `on_view` = 1. Other tile apps are
+unchanged.
+
+1. **Report the tile seen.** When the tile comes on screen, call the app on the launcher's background
+   thread:
+   `contentResolver.call(Uri.parse("content://<authority>"), "seen", null, extras)` with `extras`:
+   `shown` (long, the version the tile shows now), `size` (text), `w`, `h` (int, the tile's exact
+   pixels). "Comes on screen" means: Start comes to the front with the tile on screen; Start is scrolled
+   or changes page so that the tile comes into view; the screen turns on with Start in front; the tile is
+   pinned or resized. While the tile stays on screen, call `seen` again at each `next_update_at`.
+2. **Let the call take a few seconds.** The app may draw before it answers (20 pictures, about 1 to 4 s
+   on the session machine; the phone's speed isn't known yet). Wait up to 8 s, keeping the old picture,
+   and don't call again for the same tile while one call is open. Start never waits. The answer is a
+   `Bundle` with `version` (long): the version now ready. If it is newer than the one shown, read
+   `/info` and the pictures as for a notify, then play the glide at once if the tile is still on screen.
+   (Why a call and not a notify: Android can freeze an app's process seconds after it stops serving a
+   request. Drawing inside the open call keeps the process running.)
+3. **Never swap such a tile while it is off screen.** A new version read while the tile isn't on screen
+   (from a notify, for example a settings change) is held. When the tile comes on screen: play its glide
+   if `glide_from` is the version shown, or swap if it has no glide (`glide_frames` 0). If `glide_from`
+   isn't the version shown, don't swap: call `seen` (rule 1) and the app draws a glide from the version
+   shown.
+4. **Wait instead of swapping when Start is busy.** Scrolling, edit mode or another page: hold the glide
+   and play it when Start is idle with the tile on screen. Swap only when Android's animations are off,
+   or a glide picture fails to read.
+5. **Glide length.** The app will send `glide_ms` from 1500 up to 5000 (already allowed) and up to 30
+   glide pictures (already allowed).
+
+The rest of contract 3 stays: draw first, then raise `version`, then notify; pictures at the exact size;
+`/info` on notify.
+
+### What Palisades will do (not built yet: Chris is choosing the details)
+
+- Set `on_view` = 1.
+- On `seen`: draw a glide from the state of version `shown` to now, at the given size, raise `version`
+  with `glide_from` = `shown`, and answer with the new version. If nothing has changed since `shown`,
+  answer `shown` at once.
+- Glide through everything in between, including sunset, dusk and night, not only while the Sun is in
+  the picture.
+- Notify only for a change Chris makes in the app's settings (no glide: `glide_frames` 0).
+- `next_update_at`: the next quarter hour, so a tile left on screen keeps sliding every 15 minutes.
+
+### Phone check once both sides are built
+
+Chris leaves Start on another page for an hour in the afternoon, then swipes back: the Sun should slide
+from where it was an hour ago to where it is now. He does the same across sunset: the sky should pass
+through dusk to night.
+
+---
+
 ## 13 Dec 2026: version 2 (natural colours). Nothing to change in the launcher
 
 The glide asked for below is built: launcher v0.9.197, tile contract version 3, section 5a. The rest of

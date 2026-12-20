@@ -89,6 +89,13 @@ from the phone has come back yet.
 - Not confirmed, for the phone to answer: whether Samsung's Unrestricted setting alone keeps Palisades
   off its Sleeping and Deep sleeping lists (the report's battery setup, and steps 14 and 15).
 
+- Asked 20 Dec: Chris wants the tile to change only when it is seen, sliding from the picture he last
+  saw to now, through dusk and night. Needs the launcher (request written: docs/LAUNCHER-HANDOFF.md,
+  first section, contract 4). Asked him: draw when the tile comes into view (a short wait, no background
+  work: recommended) or keep a glide ready in the background (no wait, ends at the last quarter hour);
+  glide length 1.5 to 5 s by time away (recommended) or fixed 1.5 s; after a night away, start from
+  today's dark sky before first light (recommended) or just swap.
+
 ## Known issues
 
 - No result from the phone has come back yet.
