@@ -102,6 +102,8 @@ from the phone has come back yet.
   proportions, both, each with the 2012 rock fall. Waiting for his pick, and whether the rock fall goes in.
   20 Dec: the rock fall redrawn to stand out (a cone of bare boulders, a pale scar) and shown in the four
   seasons (mockups/v2/rock-fall-seasons.png); Chris asked for it after seeing no difference in the first.
+  Later 20 Dec, "too simple": redrawn with a stepped, set-back scar and a lobed boulder cone at its true
+  shape (2x wide, matching the 2x height stretch); detail at 4x in mockups/v2/rock-fall-detail.png.
 - Asked 13 Dec: Chris says the contours of the cliffs and trees don't match what he sees. Options put to
   him: real treetops from USGS lidar (NJ 2014 and NY 2022 surveys cover the cliffs, reachable from the
   session); drawing at true proportions (no 2x vertical stretch; he chose d's larger cliffs at PH-0); or

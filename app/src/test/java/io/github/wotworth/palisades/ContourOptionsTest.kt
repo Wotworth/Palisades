@@ -138,4 +138,35 @@ class ContourOptionsTest {
         }
         File(Fixtures.root, "mockups/v2/rock-fall-seasons.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+
+    /**
+     * The rock fall's detail: the wide tile drawn 4x as big (2784 x 1368) around the fall, summer and winter at
+     * 10 AM, without and with it. More than the tile itself can show. Written to mockups/v2/rock-fall-detail.png.
+     */
+    @Test fun rockFallDetail() {
+        val c = ApplicationProvider.getApplicationContext<Application>()
+        val h = Fixtures.horizon
+        val cw = 1000; val chh = 560; val label = 52; val gap = 24
+        val sheet = Bitmap.createBitmap(2 * cw + gap, 2 * (label + chh + gap), Bitmap.Config.ARGB_8888)
+        val cv = Canvas(sheet)
+        cv.drawColor(0xFF000000.toInt())
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); textSize = 34f; typeface = Typeface.DEFAULT }
+        try {
+            listOf("Summer, 15 Jul" to LocalDate.of(2027, 7, 15), "Winter, 20 Jan" to LocalDate.of(2027, 1, 20)).forEachIndexed { row, (name, date) ->
+                val day = SunDay(date, h)
+                val (jun, dec, eq) = TileModel.referenceDays(date, h)
+                val sc = TileScene(day, ZonedDateTime.of(date.atTime(10, 0), ZoneId.of("America/New_York")).toInstant(), h, jun, dec, eq)
+                for (i in 0..1) {
+                    mockRockFall = i == 1
+                    val bmp = TileEngine.render(c, sc, TileSettings(), TileSize.WIDE, 2784, 1368, Layer.FULL)
+                    val x = i * (cw + gap); val y = row * (label + chh + gap)
+                    cv.drawText("$name, 10 AM: " + (if (i == 0) "now" else "with the rock fall"), x.toFloat(), y + 38f, text)
+                    cv.drawBitmap(Bitmap.createBitmap(bmp, 4 * 245 - 200, 4 * 150 + 20, cw, chh), x.toFloat(), (y + label).toFloat(), null)
+                }
+            }
+        } finally {
+            mockRockFall = false
+        }
+        File(Fixtures.root, "mockups/v2/rock-fall-detail.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
 }

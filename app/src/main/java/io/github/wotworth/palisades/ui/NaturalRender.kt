@@ -101,11 +101,16 @@ private val SHADOW_TAPS = floatArrayOf(1.6f, 4.5f, 11f, 26f)
  * below) from published descriptions. Off in the app.
  */
 @Volatile internal var mockRockFall: Boolean = false
-// Mockups only: the 2012 rock fall's centre and half-widths in azimuth degrees (from the 2014 lidar): the scar on
-// the face, the fan of boulders where it meets the slope, and at the shore.
+// Mockups only: the 2012 rock fall's centre in azimuth degrees (from the 2014 lidar), and in metres across: the scar
+// on the face (half-width), the boulder cone at the cliff's foot and at its toe, and the width of a broken column.
 private const val FALL_AZ = 246.7
-private const val FALL_FACE_HALF = 0.55
-private const val FALL_FAN_HALF = 0.9
+// The picture stretches heights 2x (VERTICAL_EXAGGERATION), so the fall is drawn 2x as wide as it is too: its true
+// shape rather than its true width (at its true width it reads as a narrow column).
+private const val SCAR_HALF_M = 30f
+private const val CONE_TOP_M = 26f
+private const val CONE_TOE_M = 55f
+private const val COLUMN_M = 5.5f
+private val SCAR_TONES = arrayOf(floatArrayOf(0.84f, 0.75f, 0.60f), floatArrayOf(0.78f, 0.72f, 0.66f), floatArrayOf(0.82f, 0.64f, 0.47f), floatArrayOf(0.72f, 0.66f, 0.58f))
 
 /**
  * Works out the natural picture for one moment: [skyImage] (the whole tile) and [frontImage] (the cliffs,
@@ -215,7 +220,6 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
     private val fallX = FloatArray(ws) { 99f } // mockups only: degrees from the 2012 rock fall's centre (99: none)
     private val fanA = FloatArray(ws)       // ...whether the column crosses its boulder fan at all (0..1)
     private val faceA = FloatArray(ws)      // ...and its scar on the rock face (0..1)
-    private val scarC = c3(0.82f, 0.73f, 0.58f)
     private val snowA = FloatArray(ws)
     private val hazeA = FloatArray(ws)
     private val scat = FloatArray(ws)
@@ -266,8 +270,9 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
                 fun window(lo: Double, hi: Double, edge: Double) =
                     (smooth01(((a - lo) / edge).toFloat()) * smooth01(((hi - a) / edge).toFloat()))
                 fallX[c] = (a - FALL_AZ).toFloat()
-                fanA[c] = window(FALL_AZ - FALL_FAN_HALF - 0.1, FALL_AZ + FALL_FAN_HALF + 0.1, 0.08)
-                faceA[c] = window(FALL_AZ - FALL_FACE_HALF, FALL_AZ + FALL_FACE_HALF, 0.08)
+                // Gates only: the shapes themselves are worked out in metres by scar() and fan().
+                fanA[c] = if (abs(fallX[c] * md) < CONE_TOE_M + 24f) 1f else 0f
+                faceA[c] = if (abs(fallX[c] * md) < SCAR_HALF_M + 8f) 1f else 0f
             }
             val cn = mockCanopy?.angleAt(a)?.toFloat()
             canM[c] = if (cn != null) cn * md else -1f
@@ -389,7 +394,12 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         val d = max(0.9f, f)
         val r0 = relief(x, v, f)
         val cl = cleft
-        val slope = (relief(x + d, v, f) - relief(x - d, v, f)) / (2f * d) * N.RIB_DEPTH_M
+        // Mockups only: the 2012 scar is set back into the face, column by column.
+        val xm = if (faceA[c] > 0f) fallX[c] * mdeg[c] else 0f
+        val back = if (faceA[c] > 0f) scarBack(c, xm, v) else 0f
+        val fresh = if (faceA[c] > 0f) scarIn else 0f
+        val backSlope = if (faceA[c] > 0f) (scarBack(c, xm - d, v) - scarBack(c, xm + d, v)) / (2f * d) else 0f
+        val slope = (relief(x + d, v, f) - relief(x - d, v, f)) / (2f * d) * N.RIB_DEPTH_M + backSlope
         val turn = bturn[c] + atan(slope) * 0.85f
         var sun = 0f
         if (direct > 0f) {
@@ -398,7 +408,8 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
                 var sh = 0f
                 for (k in 0 until 4) {
                     val s = SHADOW_TAPS[k]
-                    val occ = (relief(x - shadowSide * s, v, f) - r0) * N.RIB_DEPTH_M - s * shadowCot
+                    var occ = (relief(x - shadowSide * s, v, f) - r0) * N.RIB_DEPTH_M - s * shadowCot
+                    if (back > 0f) occ += back - scarBack(c, xm - shadowSide * s, v)
                     if (occ > 0f) sh = max(sh, smooth01(occ / 0.9f))
                 }
                 sun *= 1f - 0.9f * sh
@@ -406,8 +417,8 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
             // Little sunlight reaches into the clefts, less the more it rakes across the face.
             sun *= (1f - (0.45f + 0.45f * abs(sin(dFace))) * cl) * direct
         }
-        // In the clefts and the gullies less of the sky's light arrives.
-        var amb = (1f - N.ROCK_SHADE * cl) * (0.86f + 0.14f * butt[c]) * (0.9f + 0.16f * r0)
+        // In the clefts and the gullies less of the sky's light arrives; deep in the scar too.
+        var amb = (1f - N.ROCK_SHADE * cl) * (0.86f + 0.14f * butt[c]) * (0.9f + 0.16f * r0) * (1f - 0.06f * back)
 
         // The rock's own colour: grey-brown diabase weathering to rust, dark seep stains, pale fresh scars.
         val weather = fbm(u / 60f, v / 45f, 221)
@@ -420,10 +431,17 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         tone *= 1f - N.ROCK_STAIN * max(stain, 0f)
         val scar = smooth01((fbm2(u / 22f, v / 36f, 228) - 0.38f) / 0.2f)
         if (scar > 0f) alb = lerp(alb, paleRockC, 0.4f * scar)
-        // The 2012 rock fall: a flat, pale face where the column broke away, from the top down to the slope.
-        val fs = if (faceA[c] <= 0f) 0f else (0.85f + 0.15f * vnoise(v / 9f, 233)) *
-            smooth01(((FALL_FACE_HALF + 0.14 * (vnoise(v / 16f, 266) - 0.5f) - abs(fallX[c])) / 0.06).toFloat())
-        if (fs > 0f) { alb = lerp(alb, scarC * (1f + 0.08f * pn(x / 4f, v / 10f, 234)), 0.85f * fs); tone += (1f - tone) * 0.6f * fs }
+        // The 2012 rock fall: where the columns broke away the rock is fresh, each column its own pale shade (buff,
+        // grey, iron-orange), crossed by the joints it split along, with stains just starting down from them.
+        if (fresh > 0f) {
+            val b = scarBlock
+            val t = SCAR_TONES[(hash01(b, 271) * SCAR_TONES.size).toInt().coerceIn(0, SCAR_TONES.size - 1)]
+            val joint = abs(((v + 7f * hash01(b, 272)) / (3.2f + 2.4f * hash01(b, 273))) % 1f - 0.5f)
+            val crack = 1f - 0.4f * (1f - smooth01(joint / 0.07f)) * smooth01(2f / max(fy, 0.3f) - 1f)
+            val streak = 1f - 0.12f * smooth01((pn(xm / 1.3f, v / 18f, 274) - 0.15f) / 0.3f)
+            alb = lerp(alb, c3(t[0], t[1], t[2]) * (1.1f + 0.07f * pn(xm / 2.5f, v / 6f, 275)) * crack * streak, 0.92f * fresh)
+            tone += (1f - tone) * 0.75f * fresh
+        }
         alb = alb * tone
 
         // Ledges where the columns step: brush on them, or snow; shade under them.
@@ -431,7 +449,7 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         for (k in 0 until 3) {
             val lev = ledge(k, c, u)
             val below = lev - v
-            if (gate <= 0f || below < -fy || below > 7f) continue
+            if (gate <= 0f || below < -fy || below > 7f || fresh > 0.5f) continue
             val th = N.LEDGE_M * (0.35f + 1.3f * vnoise(u / 3.1f, 252 + k))
             val o = (min(v + fy * 0.5f, lev) - max(v - fy * 0.5f, lev - th)) / fy
             if (o > 0f) on = max(on, gate * min(o, 1f) * (0.45f + 0.55f * vnoise(u / 1.9f, 258 + k)))
@@ -465,14 +483,27 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         if (season.canopy > 0.05f) alb = lerp(alb, greenDark * 0.7f, 0.55f * season.canopy)
         val sc = scree(c, u, v)
         if (sc > 0f) alb = lerp(alb, rockC * (1.1f + 0.2f * pn(u / 3.2f, v / 2.4f, 256)), sc)
-        // The 2012 rock fall's fan of broken boulders: no trees, pale and blocky, widening from the cliff's foot down.
+        // The 2012 rock fall's cone of broken rock: no trees, pale and blocky, small fragments near the cliff and big
+        // boulders that ran farther at its toe, grooved by the chutes the rocks ran down, lit on its sunward flank.
         val fan = fan(c, v)
-        val boulder = if (fan > 0f) smooth01(0.5f + 1.4f * pn(u / 1.6f, v / 1.3f, 263)) else 1f
-        if (fan > 0f) alb = lerp(alb, lerp(rockC, scarC, 0.6f) * (0.8f + 0.45f * boulder), fan)
+        var boulder = 1f
+        if (fan > 0f) {
+            val xm = fallX[c] * mdeg[c]
+            val down = (1f - v / max(talus[c], 1f)).coerceIn(0f, 1f)
+            val bs = 0.9f + 2.6f * down
+            boulder = smooth01(0.5f + 1.5f * pn(xm / bs, v / (bs * 0.8f), 263))
+            val ray = xm / (talus[c] - v + 12f)
+            val chute = 1f - 0.22f * smooth01((vnoise(ray * 9f, 267) - 0.55f) / 0.25f) + 0.1f * smooth01((vnoise(ray * 23f, 268) - 0.6f) / 0.3f)
+            val lat = (xm / fanHalf).coerceIn(-1f, 1f)
+            val flank = 1f + 0.2f * lat * lxSlope + 0.08f * (1f - lat * lat)
+            val tone = SCAR_TONES[(hash01(floor(xm / bs).toInt() * 31 + floor(v / bs).toInt(), 269) * SCAR_TONES.size).toInt().coerceIn(0, SCAR_TONES.size - 1)]
+            val rockMix = lerp(c3(tone[0], tone[1], tone[2]), rockC, 0.15f + 0.2f * down) * 1.1f
+            alb = lerp(alb, rockMix * (0.86f + 0.26f * boulder) * chute * flank, fan)
+        }
         // Snow lies whole on open boulders; under the trees less of it shows.
         // Snow lies on the boulders' tops; the gaps between them stay dark.
         if (sn > 0f) alb = lerp(alb, snowC, sn * N.SNOW_ON_SLOPE * (1f - 0.3f * sc * (0.5f + 0.5f * pn(u / 2.6f, v / 2f, 257))) * (1f - 0.45f * fan * (1f - boulder)))
-        if (fan > 0f) alb = alb * (1f - 0.4f * fan * (1f - boulder))
+        if (fan > 0f && sn > 0f) alb = alb * (1f - 0.35f * sn * fan * (1f - boulder))
         if (v < N.SHORE_M) {
             val k = 1f - v / N.SHORE_M
             alb = lerp(alb, lerp(c3(N.SHORE), snowC, sn * 0.75f) * (1f + 0.22f * pn(u / 3f, v / 1.2f, 262)), 0.8f * smooth01(k * 1.6f))
@@ -485,14 +516,45 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         return lit(alb, amb, sun * (1f - 0.3f * (1f - max(sc, fan))))
     }
 
-    /** Mockups only: how much of the 2012 rock fall's boulder fan is at [v] metres up column [c] (0..1). */
+    /**
+     * Mockups only: how much of the 2012 rock fall's boulder cone is at [v] metres up column [c] (0..1). A cone from
+     * the foot of the scar, spreading down the slope in lobes where the rocks ran farther, with a few islands of
+     * trees that stood. Sets [fanHalf], its half-width there.
+     */
     private fun fan(c: Int, v: Float): Float {
         if (fanA[c] <= 0f) return 0f
-        // A cone: narrow at the cliff's foot, spreading down the slope, its edges ragged where boulders ran farther.
-        val down = (1f - v / max(talus[c], 1f)).coerceIn(0f, 1f)
-        val half = 0.4 + (FALL_FAN_HALF - 0.4) * sqrt(down) + 0.12 * (vnoise(v / 9f + fallX[c] * 3f, 264) - 0.5f)
-        return smooth01(((half - abs(fallX[c])) / 0.06).toFloat()) * smooth01((v - 6f - 4f * vnoise(um[c] / 6f, 265)) / 4f) * smooth01((talus[c] + 4f - v) / 4f)
+        val xm = fallX[c] * mdeg[c]
+        val top = talus[c]
+        val down = ((top - v) / max(top, 1f)).coerceIn(0f, 1f)
+        val side = if (xm < 0f) 0f else 13.7f
+        val lobe = 7f * (vnoise(v / 16f + side, 264) - 0.5f) + 3f * (vnoise(v / 5f + side, 276) - 0.5f)
+        fanHalf = CONE_TOP_M + (CONE_TOE_M - CONE_TOP_M) * down.pow(0.75f) + lobe * (0.3f + 0.7f * down)
+        val toe = 7f + 6f * vnoise(xm / 9f, 265)
+        val island = smooth01((vn(xm / 7f, v / 7f, 277) - 0.78f) / 0.08f) * smooth01(down * 3f - 0.6f)
+        return smooth01((fanHalf - abs(xm)) / 2.2f) * smooth01((v - toe) / 3f) * smooth01((top + 3f - v) / 3f) * (1f - island)
     }
+    private var fanHalf = 1f
+
+    /**
+     * Mockups only: how far the 2012 scar is set back into the face at [xm] metres across it and [v] up column [c]
+     * (0 outside it). Each column broke at its own height, so the scar's top is stepped and its centre reaches nearly
+     * to the cliff top; its sides wander; a column or two still stands inside. Sets [scarIn] (0..1) and [scarBlock].
+     */
+    private fun scarBack(c: Int, xm: Float, v: Float): Float {
+        val b = floor(xm / COLUMN_M + 0.37f).toInt()
+        scarBlock = b
+        // Its outline: widest at the foot, where it meets the cone, narrowing up the face, wandering, bitten into where
+        // side columns broke off lower down.
+        val rel = ((v - talus[c]) / max(cliffTop[c] - talus[c], 1f)).coerceIn(0f, 1f)
+        val sideSeed = if (xm < 0f) 0f else 7.7f
+        val half = SCAR_HALF_M * (0.95f - 0.35f * rel) + 9f * (vnoise(v / 26f + sideSeed, 278) - 0.5f) + 4f * (vnoise(v / 8f + sideSeed, 279) - 0.5f)
+        val reach = cliffTop[c] - 1.5f - 22f * (abs(xm) / SCAR_HALF_M).pow(1.8f) - 10f * hash01(b, 280)
+        val standing = hash01(b, 281) < 0.14f && abs(xm) < half - 6f
+        scarIn = if (standing) 0f else smooth01((half - abs(xm)) / 0.8f) * smooth01((reach - v) / 0.8f) * smooth01((v - talus[c] + 6f) / 4f)
+        return scarIn * (0.6f + 1.6f * hash01(b, 282))
+    }
+    private var scarIn = 0f
+    private var scarBlock = 0
     private val lxSlope = sin(dFace)
 
     // What [woods] found: a colour and how much of the sample it covers.
@@ -614,7 +676,7 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
             val cf = colOf(u); val c = cf.toInt().coerceIn(0, ws - 1)
             if (ridge[c] < N.LAND_MIN_DEG) continue
             val vb = ledge(k, c, u) - 0.4f
-            if (gate < 0.6f || vb < talus[c] + 4f || vb > cliffTop[c] - 5f || faceA[c] > 0.3f) continue
+            if (gate < 0.6f || vb < talus[c] + 4f || vb > cliffTop[c] - 5f || (faceA[c] > 0f && scarBack(c, fallX[c] * mdeg[c], vb + 1f) > 0f)) continue
             tree(cf, c, u, vb, ix * 7919 + k * 104729 + 3, LEDGE)
         }
         val cw = N.TREE_CELL_W_M; val ch = N.TREE_CELL_H_M
@@ -628,7 +690,12 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
             val thin = 0.06f + 0.85f * scree(c, u, vb) + 0.3f * smooth01((fbm2(u / 60f, vb / 34f, 314) - 0.3f) / 0.3f)
             if (h2(ix, iy, 313) < thin) continue
             // The 2012 rock fall swept its fan clear of trees.
-            if (fanA[c] > 0f && h2(ix, iy, 316) < fan(c, vb) * 1.3f) continue
+            // The 2012 rock fall swept its cone clear, and broke many of the trees along its edges.
+            if (fanA[c] > 0f) {
+                val fv = fan(c, vb)
+                val edge = smooth01((fanHalf + 12f - abs(fallX[c] * mdeg[c])) / 10f) * smooth01((vb - 6f) / 6f)
+                if (h2(ix, iy, 316) < fv * 1.3f + 0.45f * edge * (1f - fv)) continue
+            }
             tree(cf, c, u, vb, ix * 7919 + iy * 104729, SLOPE)
         }
     }

@@ -63,6 +63,29 @@ It stands out clearly against green and against fall colour. In winter, snow on 
 close to the snowy trees again, though the gaps between the boulders keep it a little darker and blockier.
 The first mockup above (rock-fall.png) is now drawn the new way too.
 
+## The rock fall with more detail (20 Dec, later)
+
+Chris: "It looks like a single vertical column right now and is therefore too simple." Redrawn:
+
+- **Its true shape.** The picture stretches heights 2x, so the fall drawn at its true width looked twice as
+  narrow as it is: a column. It is now drawn 2x as wide too (about 110 m at the toe), its true shape rather
+  than its true width.
+- **The scar** is set back into the face column by column. Each column broke at its own height, so the top
+  is stepped and highest in the middle; its sides wander, and one column still stands inside. Each fresh
+  column has its own pale shade (buff, grey, iron-orange) and the joints it split along; the steps between
+  them catch the light or the shade.
+- **The cone** starts at the scar's foot as wide as the scar and spreads down to the shore in lobes where the
+  rocks ran farther. Small fragments near the cliff, big boulders at the toe; grooves where the rocks ran down;
+  lit on its sunward side; an island of trees that stood; trees thinned and broken along its edges. In winter
+  snow lies on the boulders with dark gaps between them. It shows in the river's reflection.
+
+![The rock fall in the four seasons, at tile size](../../mockups/v2/rock-fall-seasons.png)
+
+At tile size (above) it reads as a pale scar over a pale cone, about 7 pixels wide at the scar and 14 at the
+toe. The detail shows when the picture is drawn bigger (below, 4x): more than the tile itself can show.
+
+![The rock fall drawn 4x as big, summer and winter](../../mockups/v2/rock-fall-detail.png)
+
 ## Not proven
 
 - The colours of the scar and the fan, and whether either looks like this from Hastings.
