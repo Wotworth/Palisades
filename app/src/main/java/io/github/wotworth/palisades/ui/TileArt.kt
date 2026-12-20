@@ -371,6 +371,9 @@ internal fun DrawScope.drawGlitter(tile: TileSize, yw: Float, gx: Float, glow: F
 internal fun treeHeight(view: View, treeScale: Float = drawScale) =
     (PalisadesTokens.Terrain.TREE_LINE_DEG * view.sy * treeScale).toFloat().coerceIn(Dec.TREE_MIN_EPX, Dec.TREE_MAX_EPX * treeScale)
 
+/** Mockup comparisons only: design d's vertical stretch (normally HorizonCalendar.VERTICAL_EXAGGERATION). */
+@Volatile var verticalStretch: Double = PalisadesTokens.HorizonCalendar.VERTICAL_EXAGGERATION
+
 /** Mockup comparisons only: draw the trees this many times their true height (normally [Dec.TREE_DRAW_SCALE]). */
 @Volatile var drawScale: Float = Dec.TREE_DRAW_SCALE
 
@@ -607,7 +610,7 @@ internal fun viewFor(scene: TileScene, look: Look, tile: TileSize): View {
         Direction.D -> {
             val c = PalisadesTokens.HorizonCalendar
             val s = tile.w / (c.AZ_TO - c.AZ_FROM)
-            View(c.AZ_FROM, s, s * c.VERTICAL_EXAGGERATION, yWater)
+            View(c.AZ_FROM, s, s * verticalStretch, yWater)
         }
     }
 }

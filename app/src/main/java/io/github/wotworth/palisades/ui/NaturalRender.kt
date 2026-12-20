@@ -88,6 +88,25 @@ private const val SLOPE = 2
 private val SHADOW_TAPS = floatArrayOf(1.6f, 4.5f, 11f, 26f)
 
 /**
+ * Mockups only (Chris, 20 Dec: the contours "aren't entirely consistent" with what he sees): the trees and
+ * buildings above the terrain skyline as measured by USGS lidar, degrees by azimuth (tools/horizon/canopy.csv).
+ * Null in the app.
+ */
+@Volatile internal var mockCanopy: io.github.wotworth.palisades.Horizon? = null
+
+/**
+ * Mockups only (Chris, 20 Dec: "There was a rock fall on the Palisades years ago"): the scar of the rock fall
+ * of 12 May 2012 just south of State Line Lookout. Its place is from the 2014 lidar, a treeless strip on the
+ * slope at 245.8 to 247.6 degrees, 1.7 to 1.8 km away; its look (pale beige on the dark cliff, broken boulders
+ * below) from published descriptions. Off in the app.
+ */
+@Volatile internal var mockRockFall: Boolean = false
+private const val FALL_FROM = 245.8
+private const val FALL_TO = 247.6
+private const val FALL_FACE_FROM = 246.15
+private const val FALL_FACE_TO = 247.2
+
+/**
  * Works out the natural picture for one moment: [skyImage] (the whole tile) and [frontImage] (the cliffs,
  * their trees and the river, see-through where the sky shows), each [w] x [h] pixels at [px] pixels an epx.
  */
@@ -191,6 +210,10 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
     private val butt = FloatArray(ws)       // buttress (1) or gully (0)
     private val bturn = FloatArray(ws)      // how far a buttress's flank turns the face here, radians
     private val backH = FloatArray(ws)      // how much of the woods behind the rim shows above it
+    private val canM = FloatArray(ws)       // mockups only: the measured trees above the skyline, metres (-1: none)
+    private val fanA = FloatArray(ws)       // mockups only: the 2012 rock fall's boulder fan on the slope (0..1)
+    private val faceA = FloatArray(ws)      // ...and its scar on the rock face (0..1)
+    private val scarC = c3(0.82f, 0.73f, 0.58f)
     private val snowA = FloatArray(ws)
     private val hazeA = FloatArray(ws)
     private val scat = FloatArray(ws)
@@ -237,7 +260,16 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
             val share = (N.SLOPE_SHARE * (0.85f + 0.3f * vnoise(u / 220f, 23)) + 0.3f * gully).coerceAtMost(0.92f)
             talus[c] = if (rk < 0.03f) hr + 50f else hr * (share + (1f - share) * (1f - rk)) + 8f * (vnoise(u / 16f, 65) - 0.5f) + 3f * (vnoise(u / 4.3f, 69) - 0.5f)
             cliffTop[c] = hr - (0.8f + 3f * vnoise(u / 7f, 66))
-            backH[c] = N.TREE_M * (0.22f + 0.38f * vnoise(u / 22f, 67) + 0.18f * vnoise(u / 6f, 68))
+            if (mockRockFall) {
+                fun window(lo: Double, hi: Double, edge: Double) =
+                    (smooth01(((a - lo) / edge).toFloat()) * smooth01(((hi - a) / edge).toFloat()))
+                fanA[c] = window(FALL_FROM, FALL_TO, 0.3)
+                faceA[c] = window(FALL_FACE_FROM, FALL_FACE_TO, 0.15)
+            }
+            val cn = mockCanopy?.angleAt(a)?.toFloat()
+            canM[c] = if (cn != null) cn * md else -1f
+            backH[c] = if (cn != null) max(cn * md, 1f) * (0.9f + 0.2f * vnoise(u / 6f, 68))
+                else N.TREE_M * (0.22f + 0.38f * vnoise(u / 22f, 67) + 0.18f * vnoise(u / 6f, 68))
             snowA[c] = if (s.snow > 0.01f) s.snow * (0.75f + 0.25f * vnoise(u / 150f, 11)) else 0f
 
             // The air in between: more of it the farther the cliffs, lit warm toward the Sun.
@@ -385,6 +417,9 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         tone *= 1f - N.ROCK_STAIN * max(stain, 0f)
         val scar = smooth01((fbm2(u / 22f, v / 36f, 228) - 0.38f) / 0.2f)
         if (scar > 0f) alb = lerp(alb, paleRockC, 0.4f * scar)
+        // The 2012 rock fall: a flat, pale face where the column broke away, from the top down to the slope.
+        val fs = faceA[c] * (0.8f + 0.2f * vnoise(v / 9f, 233))
+        if (fs > 0f) { alb = lerp(alb, scarC * (1f + 0.08f * pn(x / 4f, v / 10f, 234)), 0.85f * fs); tone += (1f - tone) * 0.6f * fs }
         alb = alb * tone
 
         // Ledges where the columns step: brush on them, or snow; shade under them.
@@ -426,7 +461,10 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         if (season.canopy > 0.05f) alb = lerp(alb, greenDark * 0.7f, 0.55f * season.canopy)
         val sc = scree(c, u, v)
         if (sc > 0f) alb = lerp(alb, rockC * (1.1f + 0.2f * pn(u / 3.2f, v / 2.4f, 256)), sc)
-        if (sn > 0f) alb = lerp(alb, snowC, sn * N.SNOW_ON_SLOPE * (1f - 0.3f * sc * (0.5f + 0.5f * pn(u / 2.6f, v / 2f, 257))))
+        // The 2012 rock fall's fan of broken boulders: no trees, pale and blocky.
+        val fan = fanA[c] * smooth01((v - 10f) / 8f)
+        if (fan > 0f) alb = lerp(alb, lerp(rockC, scarC, 0.45f) * (1.05f + 0.3f * pn(u / 2.2f, v / 1.8f, 263)), 0.9f * fan)
+        if (sn > 0f) alb = lerp(alb, snowC, sn * N.SNOW_ON_SLOPE * (1f - 0.3f * sc * (0.5f + 0.5f * pn(u / 2.6f, v / 2f, 257))) * (1f - 0.6f * fan))
         if (v < N.SHORE_M) {
             val k = 1f - v / N.SHORE_M
             alb = lerp(alb, lerp(c3(N.SHORE), snowC, sn * 0.75f) * (1f + 0.22f * pn(u / 3f, v / 1.2f, 262)), 0.8f * smooth01(k * 1.6f))
@@ -477,7 +515,7 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         if (built) return
         built = true
         var topE = 0f
-        for (c in 0 until ws) if (ridge[c] >= N.LAND_MIN_DEG) topE = max(topE, topDeg[c] + N.TREE_MAX_M / mdeg[c])
+        for (c in 0 until ws) if (ridge[c] >= N.LAND_MIN_DEG) topE = max(topE, topDeg[c] + max(N.TREE_MAX_M, canM[c] * 1.3f) / mdeg[c])
         rTop = (floor(ywS - topE * degS).toInt() - 2).coerceIn(0, landRows)
         nR = landRows - rTop
         val n = ws * nR
@@ -559,7 +597,7 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
             val cf = colOf(u); val c = cf.toInt().coerceIn(0, ws - 1)
             if (ridge[c] < N.LAND_MIN_DEG) continue
             val vb = ledge(k, c, u) - 0.4f
-            if (gate < 0.6f || vb < talus[c] + 4f || vb > cliffTop[c] - 5f) continue
+            if (gate < 0.6f || vb < talus[c] + 4f || vb > cliffTop[c] - 5f || faceA[c] > 0.3f) continue
             tree(cf, c, u, vb, ix * 7919 + k * 104729 + 3, LEDGE)
         }
         val cw = N.TREE_CELL_W_M; val ch = N.TREE_CELL_H_M
@@ -572,6 +610,8 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
             // Clearings, and fewer trees on the open scree.
             val thin = 0.06f + 0.85f * scree(c, u, vb) + 0.3f * smooth01((fbm2(u / 60f, vb / 34f, 314) - 0.3f) / 0.3f)
             if (h2(ix, iy, 313) < thin) continue
+            // The 2012 rock fall swept its fan clear of trees.
+            if (fanA[c] > 0f && vb > 10f && h2(ix, iy, 316) < fanA[c] * 1.15f) continue
             tree(cf, c, u, vb, ix * 7919 + iy * 104729, SLOPE)
         }
     }
@@ -585,9 +625,12 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         if (where == LEDGE) hgt *= 0.5f
         // Along the rim the woods stand taller in some stretches than in others.
         if (where == RIM) hgt *= 0.72f + 0.5f * vnoise(u / 55f, 332)
+        // Mockups: the rim's trees as tall as the lidar measured there.
+        val measured = where == RIM && canM[c] >= 0f
+        if (measured) hgt = canM[c] * (0.82f + 0.3f * t1)
         // Smaller trees under the rock, where the soil is thin.
         if (where == SLOPE && rocky[c] > 0.05f) hgt *= 1f - 0.3f * rocky[c] * smooth01((vb - (talus[c] - 16f)) / 16f)
-        hgt = min(hgt, N.TREE_MAX_M)
+        hgt = min(hgt, if (measured) max(N.TREE_MAX_M, canM[c] * 1.3f) else N.TREE_MAX_M)
         val sn = snowA[c]
         // Evergreens stand in groups on the slope, and along the cliff's edge.
         val stand = smooth01((fbm2(u / 140f, vb / 70f, 331) - 0.12f) / 0.2f)
