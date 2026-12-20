@@ -101,6 +101,8 @@ private val SHADOW_TAPS = floatArrayOf(1.6f, 4.5f, 11f, 26f)
  * below) from published descriptions. Off in the app.
  */
 @Volatile internal var mockRockFall: Boolean = false
+/** Mockups only: the sky drawn pure magenta, so a test can trace the land's outline exactly. */
+@Volatile internal var mockKeySky: Boolean = false
 // Mockups only: the 2012 rock fall's centre in azimuth degrees (from the 2014 lidar), and in metres across: the scar
 // on the face (half-width), the boulder cone at the cliff's foot and at its toe, and the width of a broken column.
 private const val FALL_AZ = 246.7
@@ -297,6 +299,7 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
      * tile, and [glareK] is how much of the Sun's glare to add (none for the water's mirror image, which gets its own).
      */
     private fun sky(i: Int, el: Float, xe: Float, ye: Float, glareK: Float): C3 {
+        if (mockKeySky) return c3(1f, 0f, 1f)
         val e = max(el, 0f)
         var c = lerp(lerp(sk.mid, sk.hor, exp(-e / N.SKY_HORIZON_DEG)), sk.top, smooth01(e / N.SKY_TOP_DEG))
         if (e > N.SKY_TOP_DEG) c = c * (1f - 0.1f * smooth01((e - N.SKY_TOP_DEG) / 40f))

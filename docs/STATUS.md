@@ -104,6 +104,8 @@ from the phone has come back yet.
   seasons (mockups/v2/rock-fall-seasons.png); Chris asked for it after seeing no difference in the first.
   Later 20 Dec, "too simple": redrawn with a stepped, set-back scar and a lobed boulder cone at its true
   shape (2x wide, matching the 2x height stretch); detail at 4x in mockups/v2/rock-fall-detail.png.
+  Chris: "Keep the rock fall like this" (goes into the app with the outline choice, in one build). Before and
+  after the lidar treetops sent (mockups/v2/lidar-before-after.png): within about a pixel; his pick is open.
 - Asked 13 Dec: Chris says the contours of the cliffs and trees don't match what he sees. Options put to
   him: real treetops from USGS lidar (NJ 2014 and NY 2022 surveys cover the cliffs, reachable from the
   session); drawing at true proportions (no 2x vertical stretch; he chose d's larger cliffs at PH-0); or

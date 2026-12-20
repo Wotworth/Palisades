@@ -86,6 +86,19 @@ toe. The detail shows when the picture is drawn bigger (below, 4x): more than th
 
 ![The rock fall drawn 4x as big, summer and winter](../../mockups/v2/rock-fall-detail.png)
 
+## Before and after the lidar treetops (20 Dec)
+
+Chris: "Keep the rock fall like this. Can you show me before and after lidar?" Both with the rock fall. The
+4x views trace both tree lines (white before, yellow after) on the after picture, found exactly by drawing
+the same picture once more with a magenta sky. The blip at the Sun's ring is the ring, not the trees.
+
+![Before and after the lidar treetops, December afternoon and July morning](../../mockups/v2/lidar-before-after.png)
+
+The two lines are within about one tile pixel of each other almost everywhere. The lidar trees are a little
+lower over the middle of the cliffs and a little higher and more uneven toward the south (left). On the tile
+the change is hard to see; the outline's shape comes mostly from the ground (3DEP), which was already
+measured.
+
 ## Not proven
 
 - The colours of the scar and the fan, and whether either looks like this from Hastings.

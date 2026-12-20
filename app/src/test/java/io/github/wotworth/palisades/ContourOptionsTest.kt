@@ -11,6 +11,7 @@ import io.github.wotworth.palisades.ui.Layer
 import io.github.wotworth.palisades.ui.TileScene
 import io.github.wotworth.palisades.ui.TileSize
 import io.github.wotworth.palisades.ui.mockCanopy
+import io.github.wotworth.palisades.ui.mockKeySky
 import io.github.wotworth.palisades.ui.mockRockFall
 import io.github.wotworth.palisades.ui.verticalStretch
 import org.junit.Test
@@ -168,5 +169,71 @@ class ContourOptionsTest {
             mockRockFall = false
         }
         File(Fixtures.root, "mockups/v2/rock-fall-detail.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /**
+     * Before and after the lidar treetops (Chris, 20 Dec: "show me before and after lidar"), with the rock fall in
+     * both (his "keep the rock fall like this"): the whole wide tile and the cliffs 2x closer, today in the afternoon
+     * and on a summer morning. Written to mockups/v2/lidar-before-after.png.
+     */
+    @Test fun lidarBeforeAfter() {
+        val c = ApplicationProvider.getApplicationContext<Application>()
+        val h = Fixtures.horizon
+        val canopy = File(Fixtures.root, "tools/horizon/canopy.csv").inputStream().use { Horizon.parse(it) }
+        val tw = 696; val th = 342
+        val crop = Rect(100, 120, 500, 272); val zoom = 2
+        val colW = crop.width() * zoom; val label = 52; val gap = 24
+        val big = 4
+        val blockH = label + th + gap + crop.height() * zoom + gap + label + crop.height() * big + gap
+        val moments = listOf("20 Dec, 2:30 PM" to ZonedDateTime.of(2026, 12, 20, 14, 30, 0, 0, ZoneId.of("America/New_York")),
+            "15 Jul, 10 AM" to ZonedDateTime.of(2027, 7, 15, 10, 0, 0, 0, ZoneId.of("America/New_York")))
+        val sheet = Bitmap.createBitmap(2 * colW + gap, moments.size * blockH, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(sheet)
+        cv.drawColor(0xFF000000.toInt())
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); textSize = 34f; typeface = Typeface.DEFAULT }
+        try {
+            moments.forEachIndexed { row, (name, t) ->
+                val date = t.toLocalDate()
+                val day = SunDay(date, h)
+                val (jun, dec, eq) = TileModel.referenceDays(date, h)
+                val sc = TileScene(day, t.toInstant(), h, jun, dec, eq)
+                val tops = ArrayList<IntArray>()
+                var after: Bitmap? = null
+                listOf("Before: an even band of trees" to null, "After: treetops from lidar" to canopy).forEachIndexed { i, (what, can) ->
+                    mockCanopy = can; mockRockFall = true
+                    val bmp = TileEngine.render(c, sc, TileSettings(), TileSize.WIDE, tw, th, Layer.FULL)
+                    // The tree line, traced on the same picture with a magenta sky: in each pixel column of the close-up,
+                    // climbing from the bottom, the last pixel before the sky (so the Sun's path lines above it are left out).
+                    mockKeySky = true
+                    val keyed = try { TileEngine.render(c, sc, TileSettings(), TileSize.WIDE, tw, th, Layer.FULL) } finally { mockKeySky = false }
+                    tops += IntArray(crop.width()) { k ->
+                        val sky = (crop.bottom - 1 downTo crop.top).firstOrNull { yy -> val p = keyed.getPixel(crop.left + k, yy); (p shr 16 and 0xFF) > 200 && (p shr 8 and 0xFF) < 60 && (p and 0xFF) > 200 }
+                        if (sky == null) 0 else sky + 1 - crop.top
+                    }
+                    after = bmp
+                    val x = (i * (colW + gap)).toFloat(); val y = row * blockH
+                    cv.drawText("$name. $what", x, y + 38f, text)
+                    cv.drawBitmap(bmp, x, (y + label).toFloat(), null)
+                    val z = Bitmap.createScaledBitmap(Bitmap.createBitmap(bmp, crop.left, crop.top, crop.width(), crop.height()), colW, crop.height() * zoom, true)
+                    cv.drawBitmap(z, x, (y + label + th + gap).toFloat(), null)
+                }
+                // Both tree lines on the after picture, 4x closer.
+                val y4 = row * blockH + label + th + gap + crop.height() * zoom + gap
+                cv.drawText("$name, 4x closer: white line before, yellow line after", 0f, y4 + 38f, text)
+                val a = after!!
+                cv.drawBitmap(Bitmap.createScaledBitmap(Bitmap.createBitmap(a, crop.left, crop.top, crop.width(), crop.height()), crop.width() * big, crop.height() * big, true), 0f, (y4 + label).toFloat(), null)
+                for ((k, col) in listOf(0xFFFFFFFF.toInt(), 0xFFFFD700.toInt()).withIndex()) {
+                    val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = col; strokeWidth = 3f }
+                    val t = tops[k]
+                    for (xx in 0 until crop.width() - 1) {
+                        if (t[xx] >= crop.height() || t[xx + 1] >= crop.height()) continue
+                        cv.drawLine(xx * big + big / 2f, (y4 + label + t[xx] * big).toFloat(), (xx + 1) * big + big / 2f, (y4 + label + t[xx + 1] * big).toFloat(), pen)
+                    }
+                }
+            }
+        } finally {
+            mockCanopy = null; mockRockFall = false
+        }
+        File(Fixtures.root, "mockups/v2/lidar-before-after.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }
