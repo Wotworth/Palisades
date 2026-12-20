@@ -4,8 +4,11 @@
 step 8, that day). Both looks are in the app (GFX-08): version 2, natural colours, is the default and
 redraws every 15 minutes from first light until dark; version 1, the tile colour, draws as released in
 v0.1.6. The build under test was **v0.1.10**; v0.1.11 (pushed 13 Dec) removes the dotted line and the ticks. **20 Dec: v0.1.13** (commit 3cea8b7)
-makes the tile change only when it is seen (launcher contract 4); it needs the launcher's contract-4
-release (wp-launcher run 199, still building at the push). v0.1.12 is the same tile as v0.1.11 (the
+makes the tile change only when it is seen (launcher contract 4): CI run 13 passed and the release exists
+(https://github.com/Wotworth/Palisades/releases/tag/v0.1.13, versionName 0.1.13, signed with the Palisades
+key). It needs the launcher's contract-4 release: wp-launcher run 199 failed in its end-to-end tests, so
+there is no v0.9.199 yet (the launcher session fixes and rebuilds). With launcher v0.9.197, v0.1.13 keeps
+the quarter-hour looks, as before. v0.1.12 is the same tile as v0.1.11 (the
 mockup commit) and needn't be installed. v0.1.10's details: (13 Dec, commit 8c8d81f,
 https://github.com/Wotworth/Palisades/releases/tag/v0.1.10): CI passed (65 tests) and the release exists,
 signed with the Palisades key. (v0.1.9, built by CI the same day, is the same without the one-step glide
