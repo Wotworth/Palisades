@@ -91,4 +91,51 @@ class ContourOptionsTest {
         }
         File(Fixtures.root, "mockups/v2/contour-options.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+
+    /**
+     * The 2012 rock fall in each season (Chris, 20 Dec: "a mock up of 1 in each of the four seasons", option 1 being
+     * the fall drawn to stand out: a widening fan of bare boulders and a pale scar). Each row: the cliffs without and
+     * with it, 4x closer, and the whole tile with it, the close-up's place boxed. 10 AM, the face in sunlight.
+     * Written to mockups/v2/rock-fall-seasons.png.
+     */
+    @Test fun rockFallSeasons() {
+        val c = ApplicationProvider.getApplicationContext<Application>()
+        val h = Fixtures.horizon
+        val tw = 696; val th = 342
+        val fc = Rect(245, 150, 345, 262); val fz = 4
+        val label = 52; val gap = 24
+        val rowH = label + fc.height() * fz + gap
+        val dates = listOf("Winter, 20 Jan" to LocalDate.of(2027, 1, 20), "Spring, 10 May" to LocalDate.of(2027, 5, 10),
+            "Summer, 15 Jul" to LocalDate.of(2027, 7, 15), "Fall, 25 Oct" to LocalDate.of(2027, 10, 25))
+        val sheet = Bitmap.createBitmap(2 * (fc.width() * fz + gap) + tw, dates.size * rowH, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(sheet)
+        cv.drawColor(0xFF000000.toInt())
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); textSize = 34f; typeface = Typeface.DEFAULT }
+        val box = Paint().apply { color = 0xFFFFFFFF.toInt(); style = Paint.Style.STROKE; strokeWidth = 2f }
+        try {
+            dates.forEachIndexed { row, (name, date) ->
+                val day = SunDay(date, h)
+                val (jun, dec, eq) = TileModel.referenceDays(date, h)
+                val t = ZonedDateTime.of(date.atTime(10, 0), ZoneId.of("America/New_York")).toInstant()
+                val sc = TileScene(day, t, h, jun, dec, eq)
+                val y = row * rowH
+                listOf("Now", "With the rock fall").forEachIndexed { i, what ->
+                    mockRockFall = i == 1
+                    val bmp = TileEngine.render(c, sc, TileSettings(), TileSize.WIDE, tw, th, Layer.FULL)
+                    val x = i * (fc.width() * fz + gap)
+                    cv.drawText(if (i == 0) "$name, 10 AM: now" else what, x.toFloat(), y + 38f, text)
+                    cv.drawBitmap(Bitmap.createScaledBitmap(Bitmap.createBitmap(bmp, fc.left, fc.top, fc.width(), fc.height()), fc.width() * fz, fc.height() * fz, true), x.toFloat(), (y + label).toFloat(), null)
+                    if (i == 1) {
+                        val x2 = (2 * (fc.width() * fz + gap)).toFloat()
+                        cv.drawText("The whole tile, with it", x2, y + 38f, text)
+                        cv.drawBitmap(bmp, x2, (y + label).toFloat(), null)
+                        cv.drawRect(x2 + fc.left, (y + label + fc.top).toFloat(), x2 + fc.right, (y + label + fc.bottom).toFloat(), box)
+                    }
+                }
+            }
+        } finally {
+            mockRockFall = false
+        }
+        File(Fixtures.root, "mockups/v2/rock-fall-seasons.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
 }

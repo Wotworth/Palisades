@@ -48,6 +48,21 @@ there; in the morning sun it shows plainly. On the tile it is about 6 pixels wid
 A rock fall in January 2026 closed the Giant Stairs section of the Shore Trail near State Line Lookout. Its
 exact place isn't in what I found, and no lidar after it covers New Jersey, so it isn't drawn.
 
+## The rock fall drawn to stand out, in each season (20 Dec)
+
+Chris, on the first version: "I don't see a difference between rock fall and no rock fall. Do you?" It was
+barely there: the fan's pale grey matched the snowy trees around it, and the scar was in shade by the
+afternoon. His pick, "a mock up of 1 in each of the four seasons": the fan is now a cone of bare boulders,
+narrow at the cliff's foot and spreading down the slope to about the 2014 lidar's width (1.8 degrees, about
+55 m), with no trees on it and dark gaps between the boulders. The scar on the face is pale and fresh, with
+ragged edges. Both stay true to the lidar's size: on the wide tile the fall is about 11 pixels across.
+
+![The rock fall in winter, spring, summer and fall, 10 AM: without, with, and the whole tile](../../mockups/v2/rock-fall-seasons.png)
+
+It stands out clearly against green and against fall colour. In winter, snow on the boulders makes it
+close to the snowy trees again, though the gaps between the boulders keep it a little darker and blockier.
+The first mockup above (rock-fall.png) is now drawn the new way too.
+
 ## Not proven
 
 - The colours of the scar and the fan, and whether either looks like this from Hastings.

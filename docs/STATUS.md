@@ -100,6 +100,8 @@ from the phone has come back yet.
 
 - 20 Dec, mockups for Chris to compare (docs/reports/V2-contours.md): real treetops from lidar, true
   proportions, both, each with the 2012 rock fall. Waiting for his pick, and whether the rock fall goes in.
+  20 Dec: the rock fall redrawn to stand out (a cone of bare boulders, a pale scar) and shown in the four
+  seasons (mockups/v2/rock-fall-seasons.png); Chris asked for it after seeing no difference in the first.
 - Asked 13 Dec: Chris says the contours of the cliffs and trees don't match what he sees. Options put to
   him: real treetops from USGS lidar (NJ 2014 and NY 2022 surveys cover the cliffs, reachable from the
   session); drawing at true proportions (no 2x vertical stretch; he chose d's larger cliffs at PH-0); or

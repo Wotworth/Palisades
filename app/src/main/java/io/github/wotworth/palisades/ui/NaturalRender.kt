@@ -101,10 +101,11 @@ private val SHADOW_TAPS = floatArrayOf(1.6f, 4.5f, 11f, 26f)
  * below) from published descriptions. Off in the app.
  */
 @Volatile internal var mockRockFall: Boolean = false
-private const val FALL_FROM = 245.8
-private const val FALL_TO = 247.6
-private const val FALL_FACE_FROM = 246.15
-private const val FALL_FACE_TO = 247.2
+// Mockups only: the 2012 rock fall's centre and half-widths in azimuth degrees (from the 2014 lidar): the scar on
+// the face, the fan of boulders where it meets the slope, and at the shore.
+private const val FALL_AZ = 246.7
+private const val FALL_FACE_HALF = 0.55
+private const val FALL_FAN_HALF = 0.9
 
 /**
  * Works out the natural picture for one moment: [skyImage] (the whole tile) and [frontImage] (the cliffs,
@@ -211,7 +212,8 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
     private val bturn = FloatArray(ws)      // how far a buttress's flank turns the face here, radians
     private val backH = FloatArray(ws)      // how much of the woods behind the rim shows above it
     private val canM = FloatArray(ws)       // mockups only: the measured trees above the skyline, metres (-1: none)
-    private val fanA = FloatArray(ws)       // mockups only: the 2012 rock fall's boulder fan on the slope (0..1)
+    private val fallX = FloatArray(ws) { 99f } // mockups only: degrees from the 2012 rock fall's centre (99: none)
+    private val fanA = FloatArray(ws)       // ...whether the column crosses its boulder fan at all (0..1)
     private val faceA = FloatArray(ws)      // ...and its scar on the rock face (0..1)
     private val scarC = c3(0.82f, 0.73f, 0.58f)
     private val snowA = FloatArray(ws)
@@ -263,8 +265,9 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
             if (mockRockFall) {
                 fun window(lo: Double, hi: Double, edge: Double) =
                     (smooth01(((a - lo) / edge).toFloat()) * smooth01(((hi - a) / edge).toFloat()))
-                fanA[c] = window(FALL_FROM, FALL_TO, 0.3)
-                faceA[c] = window(FALL_FACE_FROM, FALL_FACE_TO, 0.15)
+                fallX[c] = (a - FALL_AZ).toFloat()
+                fanA[c] = window(FALL_AZ - FALL_FAN_HALF - 0.1, FALL_AZ + FALL_FAN_HALF + 0.1, 0.08)
+                faceA[c] = window(FALL_AZ - FALL_FACE_HALF, FALL_AZ + FALL_FACE_HALF, 0.08)
             }
             val cn = mockCanopy?.angleAt(a)?.toFloat()
             canM[c] = if (cn != null) cn * md else -1f
@@ -418,7 +421,8 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         val scar = smooth01((fbm2(u / 22f, v / 36f, 228) - 0.38f) / 0.2f)
         if (scar > 0f) alb = lerp(alb, paleRockC, 0.4f * scar)
         // The 2012 rock fall: a flat, pale face where the column broke away, from the top down to the slope.
-        val fs = faceA[c] * (0.8f + 0.2f * vnoise(v / 9f, 233))
+        val fs = if (faceA[c] <= 0f) 0f else (0.85f + 0.15f * vnoise(v / 9f, 233)) *
+            smooth01(((FALL_FACE_HALF + 0.14 * (vnoise(v / 16f, 266) - 0.5f) - abs(fallX[c])) / 0.06).toFloat())
         if (fs > 0f) { alb = lerp(alb, scarC * (1f + 0.08f * pn(x / 4f, v / 10f, 234)), 0.85f * fs); tone += (1f - tone) * 0.6f * fs }
         alb = alb * tone
 
@@ -461,10 +465,14 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         if (season.canopy > 0.05f) alb = lerp(alb, greenDark * 0.7f, 0.55f * season.canopy)
         val sc = scree(c, u, v)
         if (sc > 0f) alb = lerp(alb, rockC * (1.1f + 0.2f * pn(u / 3.2f, v / 2.4f, 256)), sc)
-        // The 2012 rock fall's fan of broken boulders: no trees, pale and blocky.
-        val fan = fanA[c] * smooth01((v - 10f) / 8f)
-        if (fan > 0f) alb = lerp(alb, lerp(rockC, scarC, 0.45f) * (1.05f + 0.3f * pn(u / 2.2f, v / 1.8f, 263)), 0.9f * fan)
-        if (sn > 0f) alb = lerp(alb, snowC, sn * N.SNOW_ON_SLOPE * (1f - 0.3f * sc * (0.5f + 0.5f * pn(u / 2.6f, v / 2f, 257))) * (1f - 0.6f * fan))
+        // The 2012 rock fall's fan of broken boulders: no trees, pale and blocky, widening from the cliff's foot down.
+        val fan = fan(c, v)
+        val boulder = if (fan > 0f) smooth01(0.5f + 1.4f * pn(u / 1.6f, v / 1.3f, 263)) else 1f
+        if (fan > 0f) alb = lerp(alb, lerp(rockC, scarC, 0.6f) * (0.8f + 0.45f * boulder), fan)
+        // Snow lies whole on open boulders; under the trees less of it shows.
+        // Snow lies on the boulders' tops; the gaps between them stay dark.
+        if (sn > 0f) alb = lerp(alb, snowC, sn * N.SNOW_ON_SLOPE * (1f - 0.3f * sc * (0.5f + 0.5f * pn(u / 2.6f, v / 2f, 257))) * (1f - 0.45f * fan * (1f - boulder)))
+        if (fan > 0f) alb = alb * (1f - 0.4f * fan * (1f - boulder))
         if (v < N.SHORE_M) {
             val k = 1f - v / N.SHORE_M
             alb = lerp(alb, lerp(c3(N.SHORE), snowC, sn * 0.75f) * (1f + 0.22f * pn(u / 3f, v / 1.2f, 262)), 0.8f * smooth01(k * 1.6f))
@@ -474,7 +482,16 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         val swell = pn(u / 45f, v / 30f, 258)
         val sun = (slopeLit * (1f + 0.5f * swell)).coerceIn(0f, 1f) * (0.7f + 0.3f * smooth01(0.5f + 1.3f * pn(u / 3.6f - v / 7f * lxSlope, v / 8f, 259)))
         val amb = (1f + 0.1f * swell) * (1f - 0.22f * season.canopy)
-        return lit(alb, amb, sun * (1f - 0.3f * (1f - sc)))
+        return lit(alb, amb, sun * (1f - 0.3f * (1f - max(sc, fan))))
+    }
+
+    /** Mockups only: how much of the 2012 rock fall's boulder fan is at [v] metres up column [c] (0..1). */
+    private fun fan(c: Int, v: Float): Float {
+        if (fanA[c] <= 0f) return 0f
+        // A cone: narrow at the cliff's foot, spreading down the slope, its edges ragged where boulders ran farther.
+        val down = (1f - v / max(talus[c], 1f)).coerceIn(0f, 1f)
+        val half = 0.4 + (FALL_FAN_HALF - 0.4) * sqrt(down) + 0.12 * (vnoise(v / 9f + fallX[c] * 3f, 264) - 0.5f)
+        return smooth01(((half - abs(fallX[c])) / 0.06).toFloat()) * smooth01((v - 6f - 4f * vnoise(um[c] / 6f, 265)) / 4f) * smooth01((talus[c] + 4f - v) / 4f)
     }
     private val lxSlope = sin(dFace)
 
@@ -611,7 +628,7 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
             val thin = 0.06f + 0.85f * scree(c, u, vb) + 0.3f * smooth01((fbm2(u / 60f, vb / 34f, 314) - 0.3f) / 0.3f)
             if (h2(ix, iy, 313) < thin) continue
             // The 2012 rock fall swept its fan clear of trees.
-            if (fanA[c] > 0f && vb > 10f && h2(ix, iy, 316) < fanA[c] * 1.15f) continue
+            if (fanA[c] > 0f && h2(ix, iy, 316) < fan(c, vb) * 1.3f) continue
             tree(cf, c, u, vb, ix * 7919 + iy * 104729, SLOPE)
         }
     }
