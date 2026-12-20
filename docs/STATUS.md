@@ -6,8 +6,8 @@ redraws every 15 minutes from first light until dark; version 1, the tile colour
 v0.1.6. The build under test was **v0.1.10**; v0.1.11 (pushed 13 Dec) removes the dotted line and the ticks. **20 Dec: v0.1.13** (commit 3cea8b7)
 makes the tile change only when it is seen (launcher contract 4): CI run 13 passed and the release exists
 (https://github.com/Wotworth/Palisades/releases/tag/v0.1.13, versionName 0.1.13, signed with the Palisades
-key). It needs the launcher's contract-4 release: wp-launcher run 199 failed in its end-to-end tests, so
-there is no v0.9.199 yet (the launcher session fixes and rebuilds). With launcher v0.9.197, v0.1.13 keeps
+key). It needs the launcher's contract-4 release: that is **v0.9.207** (20 Dec, run 207 passed; contract 4 from
+ba4bcc3 plus test fixes; signed with the key Palisades checks). With launcher v0.9.197, v0.1.13 keeps
 the quarter-hour looks, as before. v0.1.12 is the same tile as v0.1.11 (the
 mockup commit) and needn't be installed. v0.1.10's details: (13 Dec, commit 8c8d81f,
 https://github.com/Wotworth/Palisades/releases/tag/v0.1.10): CI passed (65 tests) and the release exists,
@@ -76,7 +76,7 @@ from the phone has come back yet.
 
 ## Next
 
-0. Check the launcher's contract-4 release exists, then Chris runs docs/reports/PH-1-seen.md's steps with
+0. With launcher v0.9.207 installed, Chris runs docs/reports/PH-1-seen.md's steps with
    Palisades v0.1.13. These replace steps 6 to 8 and 13 to 15 of the older report (the quarter-hour timer
    no longer runs once the launcher calls `seen`); its other steps still apply.
 1. Chris runs the phone steps at the end of docs/reports/PH-1-natural.md with launcher v0.9.197 or later
