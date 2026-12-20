@@ -48,14 +48,17 @@ unchanged.
 The rest of contract 3 stays: draw first, then raise `version`, then notify; pictures at the exact size;
 `/info` on notify.
 
-### What Palisades will do (not built yet: Chris is choosing the details)
+### What Palisades will do (Chris chose on 20 Dec; built once the launcher's side is released)
 
 - Set `on_view` = 1.
 - On `seen`: draw a glide from the state of version `shown` to now, at the given size, raise `version`
   with `glide_from` = `shown`, and answer with the new version. If nothing has changed since `shown`,
   answer `shown` at once.
 - Glide through everything in between, including sunset, dusk and night, not only while the Sun is in
-  the picture.
+  the picture. The glide lasts 1.5 s for a quarter hour and longer the longer the time away, up to
+  5 s. If the version shown is from an earlier day, the glide starts from today's dark sky before
+  first light.
+- No drawing on a schedule in the background: the app draws only when the launcher calls `seen`.
 - Notify only for a change Chris makes in the app's settings (no glide: `glide_frames` 0).
 - `next_update_at`: the next quarter hour, so a tile left on screen keeps sliding every 15 minutes.
 
