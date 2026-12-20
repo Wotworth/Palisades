@@ -99,6 +99,12 @@ lower over the middle of the cliffs and a little higher and more uneven toward t
 the change is hard to see; the outline's shape comes mostly from the ground (3DEP), which was already
 measured.
 
+## Chris's choice (20 Dec): 4
+
+"4": no change to the outline (no lidar treetops, cliffs still drawn twice as tall), and the rock fall as
+last drawn goes into the app, version 2 only: v0.1.17. Its values are in PalisadesTokens.RockFall. The
+lidar tools and canopy.csv stay in tools/horizon for the record; the app doesn't use them.
+
 ## Not proven
 
 - The colours of the scar and the fan, and whether either looks like this from Hastings.

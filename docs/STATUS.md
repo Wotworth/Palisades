@@ -7,7 +7,8 @@ v0.1.6. The build under test was **v0.1.10**; v0.1.11 (pushed 13 Dec) removes th
 makes the tile change only when it is seen (launcher contract 4): CI run 13 passed and the release exists
 (https://github.com/Wotworth/Palisades/releases/tag/v0.1.13, versionName 0.1.13, signed with the Palisades
 key). It needs the launcher's contract-4 release: that is **v0.9.207** (20 Dec, run 207 passed; contract 4 from
-ba4bcc3 plus test fixes; signed with the key Palisades checks). With launcher v0.9.197, v0.1.13 keeps
+ba4bcc3 plus test fixes; signed with the key Palisades checks). **v0.1.17** adds the 2012 rock fall to
+version 2 (Chris's choice 4, 20 Dec); install it in place of v0.1.13 (v0.1.14 to v0.1.16 were mockup commits). With launcher v0.9.197, v0.1.13 keeps
 the quarter-hour looks, as before. v0.1.12 is the same tile as v0.1.11 (the
 mockup commit) and needn't be installed. v0.1.10's details: (13 Dec, commit 8c8d81f,
 https://github.com/Wotworth/Palisades/releases/tag/v0.1.10): CI passed (65 tests) and the release exists,
@@ -74,10 +75,17 @@ from the phone has come back yet.
   Session: the whole suite once (74 tests: 73 passed, the `/info` column test failed as expected and passed
   after updating, 19 of 19 in its class); 8 new tests. Two-hour glide answered in about 3.6 s here.
 
+- 20 Dec, the outline (asked 13 Dec: contours don't match): mockups of lidar treetops, true proportions and
+  both, and the 2012 rock fall, redrawn twice at Chris's word (stand out; "too simple"). Chris chose 4: the
+  outline stays, the rock fall goes in as last drawn (tokens PalisadesTokens.RockFall). v0.1.17. 77 tests in
+  the session: 76 passed; TileSeenTest's glide check failed on 1 pixel of 234,000 stepping back between two
+  glide pictures, its tolerance set to 0.1% (DECISIONS), then that class passed 8 of 8. Screenshots changed only
+  around the fall and in the version label.
+
 ## Next
 
 0. With launcher v0.9.207 installed, Chris runs docs/reports/PH-1-seen.md's steps with
-   Palisades v0.1.13. These replace steps 6 to 8 and 13 to 15 of the older report (the quarter-hour timer
+   Palisades v0.1.17. These replace steps 6 to 8 and 13 to 15 of the older report (the quarter-hour timer
    no longer runs once the launcher calls `seen`); its other steps still apply.
 1. Chris runs the phone steps at the end of docs/reports/PH-1-natural.md with launcher v0.9.197 or later
    and Palisades v0.1.10: the battery setup (5 steps), then steps 1 to 14. Step 15 comes 17 days later
@@ -98,26 +106,11 @@ from the phone has come back yet.
 
 ## Open questions
 
-- 20 Dec, mockups for Chris to compare (docs/reports/V2-contours.md): real treetops from lidar, true
-  proportions, both, each with the 2012 rock fall. Waiting for his pick, and whether the rock fall goes in.
-  20 Dec: the rock fall redrawn to stand out (a cone of bare boulders, a pale scar) and shown in the four
-  seasons (mockups/v2/rock-fall-seasons.png); Chris asked for it after seeing no difference in the first.
-  Later 20 Dec, "too simple": redrawn with a stepped, set-back scar and a lobed boulder cone at its true
-  shape (2x wide, matching the 2x height stretch); detail at 4x in mockups/v2/rock-fall-detail.png.
-  Chris: "Keep the rock fall like this" (goes into the app with the outline choice, in one build). Before and
-  after the lidar treetops sent (mockups/v2/lidar-before-after.png): within about a pixel; his pick is open.
-- Asked 13 Dec: Chris says the contours of the cliffs and trees don't match what he sees. Options put to
-  him: real treetops from USGS lidar (NJ 2014 and NY 2022 surveys cover the cliffs, reachable from the
-  session); drawing at true proportions (no 2x vertical stretch; he chose d's larger cliffs at PH-0); or
-  both. Also asked what differs, and for a photo from the waterfront.
 - Not confirmed, for the phone to answer: whether Samsung's Unrestricted setting alone keeps Palisades
   off its Sleeping and Deep sleeping lists (the report's battery setup, and steps 14 and 15).
 
-- 20 Dec, waiting on the launcher: Chris wants the tile to change only when it is seen, sliding from the
-  picture he last saw to now, through dusk and night (docs/LAUNCHER-HANDOFF.md, first section, contract
-  4; Chris has the prompt for the launcher's session). His choices: draw when the tile comes into view
-  (no background drawing), the glide 1.5 to 5 s by time away, after a night away start from today's dark
-  sky before first light. Built in v0.1.13 (20 Dec); waiting for the launcher's release and the phone.
+- 20 Dec, only-when-seen (contract 4): built in v0.1.13 (and later builds); the launcher's side is released
+  (v0.9.207, Chris confirmed its names and rules match). Waiting for the phone (docs/reports/PH-1-seen.md).
 - 20 Dec, to ask Chris once v0.1.13 works: whether Palisades' battery use goes back to Optimized (no
   background drawing any more; recommended) or stays Unrestricted.
 

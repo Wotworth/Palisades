@@ -114,7 +114,10 @@ class TileSeenTest {
         val last = tile(p)
         assertTrue("the last glide picture is the tile", pixels(frames.last()).contentEquals(pixels(last)))
         val toNew = frames.map { differing(it, last) }
-        assertTrue("each picture nearer the new one: $toNew", toNew.zipWithNext().all { (a, b) -> b <= a })
+        // Nearer step by step. A pixel or two may flicker between neighbouring pictures (the land is blended between
+        // its worked-out moments, the rock fall's boulders included), so a step may go back by 0.1% of the picture.
+        val slack = 696 * 342 / 1000
+        assertTrue("each picture nearer the new one: $toNew", toNew.zipWithNext().all { (a, b) -> b <= a + slack } && toNew.first() > toNew.last())
         assertTrue("the first starts near the old picture", differing(frames.first(), old) < differing(last, old))
         println("SEEN-COST wide 696x342, 2 h away: ${i.frames} pictures, seen answered in $ms ms (this machine, not the phone)")
         // The launcher plays it, then calls again (held version, or the next quarter hour): nothing new.

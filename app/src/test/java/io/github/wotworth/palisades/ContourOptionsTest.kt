@@ -12,7 +12,7 @@ import io.github.wotworth.palisades.ui.TileScene
 import io.github.wotworth.palisades.ui.TileSize
 import io.github.wotworth.palisades.ui.mockCanopy
 import io.github.wotworth.palisades.ui.mockKeySky
-import io.github.wotworth.palisades.ui.mockRockFall
+import io.github.wotworth.palisades.ui.drawRockFall
 import io.github.wotworth.palisades.ui.verticalStretch
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,7 +61,7 @@ class ContourOptionsTest {
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); textSize = 34f; typeface = Typeface.DEFAULT }
         try {
             options.forEachIndexed { i, (name, can, stretch) ->
-                mockCanopy = can; verticalStretch = stretch; mockRockFall = true
+                mockCanopy = can; verticalStretch = stretch; drawRockFall = true
                 val bmp = TileEngine.render(c, scene, TileSettings(), TileSize.WIDE, tw, th, Layer.FULL)
                 val y = i * rowH
                 canvas.drawText(name, 0f, y + 38f, text)
@@ -79,7 +79,7 @@ class ContourOptionsTest {
                 val t = ZonedDateTime.of(2026, 12, 20, hh, mm, 0, 0, ZoneId.of("America/New_York")).toInstant()
                 val sc = TileScene(day, t, h, jun, dec, eq)
                 listOf("Now", "With the 2012 rock fall").forEachIndexed { i, name ->
-                    mockCanopy = null; verticalStretch = PalisadesTokens.HorizonCalendar.VERTICAL_EXAGGERATION; mockRockFall = i == 1
+                    mockCanopy = null; verticalStretch = PalisadesTokens.HorizonCalendar.VERTICAL_EXAGGERATION; drawRockFall = i == 1
                     val bmp = TileEngine.render(c, sc, TileSettings(), TileSize.WIDE, tw, th, Layer.FULL)
                     val x = i * (fc.width() * fz + gap); val y = row * fh
                     fcv.drawText("$name, ${if (hh == 10) "10 AM" else "2:30 PM"}", x.toFloat(), y + 38f, text)
@@ -88,7 +88,7 @@ class ContourOptionsTest {
             }
             File(Fixtures.root, "mockups/v2/rock-fall.png").outputStream().use { fall.compress(Bitmap.CompressFormat.PNG, 100, it) }
         } finally {
-            mockCanopy = null; verticalStretch = PalisadesTokens.HorizonCalendar.VERTICAL_EXAGGERATION; mockRockFall = false
+            mockCanopy = null; verticalStretch = PalisadesTokens.HorizonCalendar.VERTICAL_EXAGGERATION; drawRockFall = true
         }
         File(Fixtures.root, "mockups/v2/contour-options.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -121,7 +121,7 @@ class ContourOptionsTest {
                 val sc = TileScene(day, t, h, jun, dec, eq)
                 val y = row * rowH
                 listOf("Now", "With the rock fall").forEachIndexed { i, what ->
-                    mockRockFall = i == 1
+                    drawRockFall = i == 1
                     val bmp = TileEngine.render(c, sc, TileSettings(), TileSize.WIDE, tw, th, Layer.FULL)
                     val x = i * (fc.width() * fz + gap)
                     cv.drawText(if (i == 0) "$name, 10 AM: now" else what, x.toFloat(), y + 38f, text)
@@ -135,7 +135,7 @@ class ContourOptionsTest {
                 }
             }
         } finally {
-            mockRockFall = false
+            drawRockFall = true
         }
         File(Fixtures.root, "mockups/v2/rock-fall-seasons.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -158,7 +158,7 @@ class ContourOptionsTest {
                 val (jun, dec, eq) = TileModel.referenceDays(date, h)
                 val sc = TileScene(day, ZonedDateTime.of(date.atTime(10, 0), ZoneId.of("America/New_York")).toInstant(), h, jun, dec, eq)
                 for (i in 0..1) {
-                    mockRockFall = i == 1
+                    drawRockFall = i == 1
                     val bmp = TileEngine.render(c, sc, TileSettings(), TileSize.WIDE, 2784, 1368, Layer.FULL)
                     val x = i * (cw + gap); val y = row * (label + chh + gap)
                     cv.drawText("$name, 10 AM: " + (if (i == 0) "now" else "with the rock fall"), x.toFloat(), y + 38f, text)
@@ -166,7 +166,7 @@ class ContourOptionsTest {
                 }
             }
         } finally {
-            mockRockFall = false
+            drawRockFall = true
         }
         File(Fixtures.root, "mockups/v2/rock-fall-detail.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -200,7 +200,7 @@ class ContourOptionsTest {
                 val tops = ArrayList<IntArray>()
                 var after: Bitmap? = null
                 listOf("Before: an even band of trees" to null, "After: treetops from lidar" to canopy).forEachIndexed { i, (what, can) ->
-                    mockCanopy = can; mockRockFall = true
+                    mockCanopy = can; drawRockFall = true
                     val bmp = TileEngine.render(c, sc, TileSettings(), TileSize.WIDE, tw, th, Layer.FULL)
                     // The tree line, traced on the same picture with a magenta sky: in each pixel column of the close-up,
                     // climbing from the bottom, the last pixel before the sky (so the Sun's path lines above it are left out).
@@ -232,7 +232,7 @@ class ContourOptionsTest {
                 }
             }
         } finally {
-            mockCanopy = null; mockRockFall = false
+            mockCanopy = null; drawRockFall = true
         }
         File(Fixtures.root, "mockups/v2/lidar-before-after.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }

@@ -172,6 +172,27 @@ object PalisadesTokens {
      * by where the Sun is: the cliffs face east, so they are sunlit in the morning and in their own
      * shade, backlit, through the afternoon.
      */
+    /**
+     * GFX-08, TER-07 (Chris, 20 Dec: "Keep the rock fall like this"): the rock fall of 12 May 2012 just south of
+     * State Line Lookout, in version 2. Its place is from the 2014 USGS lidar (a treeless strip of boulders on the
+     * slope at 245.8 to 247.6 degrees, 1.7 to 1.8 km away); its look from published descriptions (a pale scar on
+     * the dark cliff, broken boulders below). The picture stretches heights 2x (HorizonCalendar.VERTICAL_EXAGGERATION),
+     * so it is drawn 2x as wide as measured too: its true shape rather than its true width.
+     */
+    object RockFall {
+        /** Its centre, degrees azimuth. */
+        const val AZIMUTH = 246.7
+        /** Half the scar's width on the face, metres (drawn). */
+        const val SCAR_HALF_M = 30f
+        /** Half the boulder cone's width at the cliff's foot and at its toe, metres (drawn). */
+        const val CONE_TOP_M = 26f
+        const val CONE_TOE_M = 55f
+        /** The width of one broken column of rock, metres. */
+        const val COLUMN_M = 5.5f
+        /** The fresh rock's shades: buff, grey, iron-orange, darker buff. */
+        val TONES = longArrayOf(0xFFD6BF99L, 0xFFC7B8A8L, 0xFFD1A378L, 0xFFB8A894L)
+    }
+
     object Natural {
         /**
          * The sky by the Sun's elevation in degrees: high overhead, the middle heights, the horizon away

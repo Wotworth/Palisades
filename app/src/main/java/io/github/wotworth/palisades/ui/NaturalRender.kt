@@ -95,24 +95,20 @@ private val SHADOW_TAPS = floatArrayOf(1.6f, 4.5f, 11f, 26f)
 @Volatile internal var mockCanopy: io.github.wotworth.palisades.Horizon? = null
 
 /**
- * Mockups only (Chris, 20 Dec: "There was a rock fall on the Palisades years ago"): the scar of the rock fall
- * of 12 May 2012 just south of State Line Lookout. Its place is from the 2014 lidar, a treeless strip on the
- * slope at 245.8 to 247.6 degrees, 1.7 to 1.8 km away; its look (pale beige on the dark cliff, broken boulders
- * below) from published descriptions. Off in the app.
+ * GFX-08, TER-07 (Chris, 20 Dec: "Keep the rock fall like this"): the rock fall of 12 May 2012 just south of
+ * State Line Lookout, drawn in version 2 (PalisadesTokens.RockFall). The switch is for the mockups' with and
+ * without pictures; the app always draws it.
  */
-@Volatile internal var mockRockFall: Boolean = false
+@Volatile internal var drawRockFall: Boolean = true
 /** Mockups only: the sky drawn pure magenta, so a test can trace the land's outline exactly. */
 @Volatile internal var mockKeySky: Boolean = false
-// Mockups only: the 2012 rock fall's centre in azimuth degrees (from the 2014 lidar), and in metres across: the scar
-// on the face (half-width), the boulder cone at the cliff's foot and at its toe, and the width of a broken column.
-private const val FALL_AZ = 246.7
-// The picture stretches heights 2x (VERTICAL_EXAGGERATION), so the fall is drawn 2x as wide as it is too: its true
-// shape rather than its true width (at its true width it reads as a narrow column).
-private const val SCAR_HALF_M = 30f
-private const val CONE_TOP_M = 26f
-private const val CONE_TOE_M = 55f
-private const val COLUMN_M = 5.5f
-private val SCAR_TONES = arrayOf(floatArrayOf(0.84f, 0.75f, 0.60f), floatArrayOf(0.78f, 0.72f, 0.66f), floatArrayOf(0.82f, 0.64f, 0.47f), floatArrayOf(0.72f, 0.66f, 0.58f))
+private val RF = PalisadesTokens.RockFall
+private val FALL_AZ = RF.AZIMUTH
+private val SCAR_HALF_M = RF.SCAR_HALF_M
+private val CONE_TOP_M = RF.CONE_TOP_M
+private val CONE_TOE_M = RF.CONE_TOE_M
+private val COLUMN_M = RF.COLUMN_M
+private val SCAR_TONES = RF.TONES.map { c -> floatArrayOf((c shr 16 and 0xFF) / 255f, (c shr 8 and 0xFF) / 255f, (c and 0xFF) / 255f) }.toTypedArray()
 
 /**
  * Works out the natural picture for one moment: [skyImage] (the whole tile) and [frontImage] (the cliffs,
@@ -219,7 +215,7 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
     private val bturn = FloatArray(ws)      // how far a buttress's flank turns the face here, radians
     private val backH = FloatArray(ws)      // how much of the woods behind the rim shows above it
     private val canM = FloatArray(ws)       // mockups only: the measured trees above the skyline, metres (-1: none)
-    private val fallX = FloatArray(ws) { 99f } // mockups only: degrees from the 2012 rock fall's centre (99: none)
+    private val fallX = FloatArray(ws) { 99f } // GFX-08: degrees from the 2012 rock fall's centre (99: none)
     private val fanA = FloatArray(ws)       // ...whether the column crosses its boulder fan at all (0..1)
     private val faceA = FloatArray(ws)      // ...and its scar on the rock face (0..1)
     private val snowA = FloatArray(ws)
@@ -268,7 +264,7 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
             val share = (N.SLOPE_SHARE * (0.85f + 0.3f * vnoise(u / 220f, 23)) + 0.3f * gully).coerceAtMost(0.92f)
             talus[c] = if (rk < 0.03f) hr + 50f else hr * (share + (1f - share) * (1f - rk)) + 8f * (vnoise(u / 16f, 65) - 0.5f) + 3f * (vnoise(u / 4.3f, 69) - 0.5f)
             cliffTop[c] = hr - (0.8f + 3f * vnoise(u / 7f, 66))
-            if (mockRockFall) {
+            if (drawRockFall) {
                 fun window(lo: Double, hi: Double, edge: Double) =
                     (smooth01(((a - lo) / edge).toFloat()) * smooth01(((hi - a) / edge).toFloat()))
                 fallX[c] = (a - FALL_AZ).toFloat()
@@ -397,7 +393,7 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         val d = max(0.9f, f)
         val r0 = relief(x, v, f)
         val cl = cleft
-        // Mockups only: the 2012 scar is set back into the face, column by column.
+        // The 2012 rock fall's scar is set back into the face, column by column.
         val xm = if (faceA[c] > 0f) fallX[c] * mdeg[c] else 0f
         val back = if (faceA[c] > 0f) scarBack(c, xm, v) else 0f
         val fresh = if (faceA[c] > 0f) scarIn else 0f
@@ -520,7 +516,7 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
     }
 
     /**
-     * Mockups only: how much of the 2012 rock fall's boulder cone is at [v] metres up column [c] (0..1). A cone from
+     * How much of the 2012 rock fall's boulder cone is at [v] metres up column [c] (0..1). A cone from
      * the foot of the scar, spreading down the slope in lobes where the rocks ran farther, with a few islands of
      * trees that stood. Sets [fanHalf], its half-width there.
      */
@@ -539,7 +535,7 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
     private var fanHalf = 1f
 
     /**
-     * Mockups only: how far the 2012 scar is set back into the face at [xm] metres across it and [v] up column [c]
+     * How far the 2012 rock fall's scar is set back into the face at [xm] metres across it and [v] up column [c]
      * (0 outside it). Each column broke at its own height, so the scar's top is stepped and its centre reaches nearly
      * to the cliff top; its sides wander; a column or two still stands inside. Sets [scarIn] (0..1) and [scarBlock].
      */
