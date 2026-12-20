@@ -3,7 +3,10 @@
 **Phase:** PH-1, Chris's phone test under way (13 Dec: he is doing the morning "Last redraw" check,
 step 8, that day). Both looks are in the app (GFX-08): version 2, natural colours, is the default and
 redraws every 15 minutes from first light until dark; version 1, the tile colour, draws as released in
-v0.1.6. The build under test was **v0.1.10**; v0.1.11 (pushed 13 Dec) removes the dotted line and the ticks. v0.1.10's details: (13 Dec, commit 8c8d81f,
+v0.1.6. The build under test was **v0.1.10**; v0.1.11 (pushed 13 Dec) removes the dotted line and the ticks. **20 Dec: v0.1.13** (commit 3cea8b7)
+makes the tile change only when it is seen (launcher contract 4); it needs the launcher's contract-4
+release (wp-launcher run 199, still building at the push). v0.1.12 is the same tile as v0.1.11 (the
+mockup commit) and needn't be installed. v0.1.10's details: (13 Dec, commit 8c8d81f,
 https://github.com/Wotworth/Palisades/releases/tag/v0.1.10): CI passed (65 tests) and the release exists,
 signed with the Palisades key. (v0.1.9, built by CI the same day, is the same without the one-step glide
 rule.) Chris tests with Palisades' battery use set to **Unrestricted** (his choice, 13 Dec). PH-0
@@ -61,8 +64,18 @@ from the phone has come back yet.
   the cliff top (snow on the rock's top lip) and the three tick marks above the cliffs are removed. 65 tests
   pass in the session; only pictures changed (the ticks, and the lip in version 2).
 
+- 20 Dec, v0.1.13: the tile changes only when it is seen (Chris's 1a, 2a, 3a; launcher contract 4,
+  section 5b): `on_view` = 1, the `seen` call draws the glide from the picture shown to now (through dusk
+  and night in version 2, 1.5 to 5 s, 20 to 30 pictures), a day away starts from today's dark sky, no
+  background drawing after the first `seen`. Report docs/reports/PH-1-seen.md with phone steps 1 to 10.
+  Session: the whole suite once (74 tests: 73 passed, the `/info` column test failed as expected and passed
+  after updating, 19 of 19 in its class); 8 new tests. Two-hour glide answered in about 3.6 s here.
+
 ## Next
 
+0. Check the launcher's contract-4 release exists, then Chris runs docs/reports/PH-1-seen.md's steps with
+   Palisades v0.1.13. These replace steps 6 to 8 and 13 to 15 of the older report (the quarter-hour timer
+   no longer runs once the launcher calls `seen`); its other steps still apply.
 1. Chris runs the phone steps at the end of docs/reports/PH-1-natural.md with launcher v0.9.197 or later
    and Palisades v0.1.10: the battery setup (5 steps), then steps 1 to 14. Step 15 comes 17 days later
    and doesn't hold up the phase.
@@ -95,8 +108,9 @@ from the phone has come back yet.
   picture he last saw to now, through dusk and night (docs/LAUNCHER-HANDOFF.md, first section, contract
   4; Chris has the prompt for the launcher's session). His choices: draw when the tile comes into view
   (no background drawing), the glide 1.5 to 5 s by time away, after a night away start from today's dark
-  sky before first light. Build Palisades' side when the launcher session reports its contract version
-  and release. Until then v0.1.11 behaves as before.
+  sky before first light. Built in v0.1.13 (20 Dec); waiting for the launcher's release and the phone.
+- 20 Dec, to ask Chris once v0.1.13 works: whether Palisades' battery use goes back to Optimized (no
+  background drawing any more; recommended) or stays Unrestricted.
 
 ## Known issues
 
