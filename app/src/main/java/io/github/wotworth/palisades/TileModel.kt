@@ -58,8 +58,17 @@ data class TileState(
      */
     val glideFromVersion: Long? = null,
 ) {
-    /** Changes whenever the picture or its glide changes. */
-    val version: Long get() = listOf(date, slot, dotAt, settings, glideFromVersion).hashCode().toLong() and 0xFFFFFFFFL
+    /**
+     * Changes whenever the picture or its glide changes. PH1-02 (Chris, 21 Dec: the tile jumped after hours away): worked
+     * out from the values' text, never from Kotlin's hashCode, whose value for the look's switches (enums) is new in each
+     * process. Android restarts the app while it isn't in use, and the launcher's picture then matched no version this
+     * app knew, so it swapped without a glide.
+     */
+    val version: Long get() = java.util.zip.CRC32().run {
+        update(listOf(date, slot, dotAt, settings.direction.name, settings.solsticePaths, settings.seasonal, settings.live,
+            settings.palette.name, glideFromVersion).joinToString("|").toByteArray(Charsets.UTF_8))
+        value
+    }
 
     fun sameShowing(o: TileState?) = o != null && o.date == date && o.slot == slot && o.settings == settings
 }
@@ -147,6 +156,40 @@ object TileModel {
             "night-am" -> startOfNight(state.date)
             "night-pm" -> state.date.plusDays(1).atStartOfDay(zone).toInstant().minusSeconds(60)
             else -> null
+        }
+    }
+
+    /**
+     * ANI-01, version 2 (Chris, 21 Dec: "a smooth animation, including a smooth transition from daylight to twilight to
+     * night time"): the moments a glide's pictures show, at [fractions] (0..1) of the way from [from] to [to] on [day].
+     * The way is measured by how much the light changes, not by the clock: full night (the Sun more than 18 degrees
+     * down) counts for nothing, dawn and dusk (the Sun below [PalisadesTokens.Animation.GLIDE_TWILIGHT_TOP_EL])
+     * [PalisadesTokens.Animation.GLIDE_TWILIGHT_WEIGHT] times as much as the day. Fraction 1 is [to] itself.
+     */
+    fun glideMoments(from: Instant, to: Instant, fractions: List<Float>, day: SunDay): List<Instant> {
+        val a = PalisadesTokens.Animation
+        val span = to.toEpochMilli() - from.toEpochMilli()
+        if (span <= 0) return fractions.map { to }
+        val steps = PalisadesTokens.Animation.GLIDE_WEIGHT_STEPS
+        fun t(i: Int) = from.toEpochMilli() + span * i / steps
+        fun weight(ms: Long): Double {
+            val el = day.pos(Instant.ofEpochMilli(ms)).elevation
+            return when { el < NIGHT_EL -> 0.0; el < a.GLIDE_TWILIGHT_TOP_EL -> a.GLIDE_TWILIGHT_WEIGHT; else -> 1.0 }
+        }
+        val cum = DoubleArray(steps + 1)
+        for (i in 1..steps) cum[i] = cum[i - 1] + weight((t(i - 1) + t(i)) / 2)
+        val total = cum[steps]
+        return fractions.map { f ->
+            if (f >= 1f) return@map to
+            // All night (nothing changes): by the clock.
+            if (total <= 0.0) return@map Instant.ofEpochMilli(from.toEpochMilli() + (span * f.coerceAtLeast(0f)).toLong())
+            val goal = total * f.coerceAtLeast(0f)
+            // The step where the light has changed by [goal], and a straight line within it.
+            var i = 1
+            while (i < steps && cum[i] < goal) i++
+            val w = cum[i] - cum[i - 1]
+            val x = if (w > 0) ((goal - cum[i - 1]) / w).coerceIn(0.0, 1.0) else 1.0
+            Instant.ofEpochMilli(t(i - 1) + ((t(i) - t(i - 1)) * x).toLong())
         }
     }
 

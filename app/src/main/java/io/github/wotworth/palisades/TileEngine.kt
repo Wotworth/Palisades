@@ -376,19 +376,24 @@ class TileEngine(
         if (state.settings.natural) {
             val from = Instant.ofEpochMilli(state.glideFrom!!)
             val look = state.settings.look()
-            // The cliffs and river at the glide's ends, and between them on a long glide (the light on them changes
-            // through dusk), blended between the nearest two for each picture.
+            // Each picture's moment, spread by how much the light changes (night counts nothing, dawn and dusk more than
+            // the day), eased to a gentle stop. The cliffs and river are worked out at a few of those moments (the light
+            // on them changes through dusk) and blended between the nearest two for each picture.
             val a = PalisadesTokens.Animation
             val span = (scene.now.toEpochMilli() - from.toEpochMilli()).coerceAtLeast(1L)
             val keys = (2 + (span / 3_600_000.0 / a.LAND_KEY_HOURS).toInt()).coerceAtMost(a.LAND_KEYS_MAX)
+            val day = days(state.date)[0]
+            val fractions = (1..n).map { i -> scene.at(scene.now, from, i.toFloat() / n).eased }
+            val moments = TileModel.glideMoments(from, scene.now, fractions, day)
+            val keyMoments = TileModel.glideMoments(from, scene.now, (0 until keys).map { it.toFloat() / (keys - 1) }, day)
             val lands = (0 until keys).map { j ->
                 if (j == keys - 1) naturalLand(scene, look, tile, w)
-                else naturalLand(scene.at(Instant.ofEpochMilli(from.toEpochMilli() + span * j / (keys - 1))), look, tile, w)
+                else naturalLand(scene.at(keyMoments[j]), look, tile, w)
             }
             val landNew = lands.last()
             files.forEachIndexed { i, f ->
-                val moment = scene.at(scene.now, from, (i + 1f) / n)
-                val p = moment.eased * (keys - 1)
+                val moment = scene.at(scene.now, from, (i + 1f) / n, moments[i])
+                val p = fractions[i] * (keys - 1)
                 val k = p.toInt().coerceAtMost(keys - 2)
                 val land = if (i == n - 1) landNew else blendImages(lands[k], lands[k + 1], p - k)
                 write(render(context, moment, state.settings, tile, w, h, Layer.FULL, land), f)

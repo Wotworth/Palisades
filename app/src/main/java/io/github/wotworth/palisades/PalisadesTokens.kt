@@ -493,6 +493,14 @@ object PalisadesTokens {
      * falling leaves drift down a little. Nothing else moves, and nothing moves between refreshes.
      */
     object Animation {
+        /**
+         * ANI-01, version 2 (Chris, 21 Dec, smooth day to twilight to night): a glide's pictures are spread by how much
+         * the light changes. Dawn and dusk (the Sun below this many degrees and above -18) count this many times as much
+         * as the day; full night counts nothing. The way is measured in this many steps.
+         */
+        const val GLIDE_TWILIGHT_TOP_EL = 6.0
+        const val GLIDE_TWILIGHT_WEIGHT = 3.0
+        const val GLIDE_WEIGHT_STEPS = 600
         const val DURATION_MS = 1500L
         /** ANI-01: pictures the app draws for the glide (the last one is the new tile); the launcher plays them over DURATION_MS. */
         const val GLIDE_FRAMES = 20

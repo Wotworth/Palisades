@@ -219,4 +219,46 @@ class TileModelTest {
         assertEquals(day.solarNoon.minusSeconds(9000), still.now)
         assertEquals(still.now, scene(at(21, 0), v2.copy(live = false)).now)
     }
+
+    /**
+     * Chris, 21 Dec (the tile jumped after hours away): a state's version is the same in every process. Android restarts
+     * the app while it isn't in use; the version used to come from Kotlin's hashCode, whose value for the look's
+     * switches changes with each process on Android (this JVM happens to give the same one each run). So a fixed state
+     * has a fixed version.
+     */
+    @Test fun versionIsTheSameInEveryProcess() {
+        val s = TileState(date, "sky-60", at(15, 0).toEpochMilli(), null, v2, 0L)
+        assertEquals(VERSION_SKY_60, s.version)
+        assertEquals(VERSION_SKY_60_V1, s.copy(settings = on).version)
+        assertTrue(s.copy(glideFromVersion = 1L).version != s.version)
+        assertTrue(s.copy(settings = v2.copy(direction = Direction.B)).version != s.version)
+    }
+
+    /** Chris, 21 Dec: a glide into the night spends its pictures on dusk, not on the dark hours after it. */
+    @Test fun glideIntoTheNightSpendsItsPicturesOnDusk() {
+        val to = TileModel.moment(TileState(date, "night-pm", null, null, v2, 0L))!!
+        val n = 30
+        val fr = (1..n).map { 1f - (1f - it.toFloat() / n).let { x -> x * x * x } }
+        val m = TileModel.glideMoments(at(13, 0), to, fr, day)
+        assertEquals(to, m.last())
+        val el = m.dropLast(1).map { day.pos(it).elevation }
+        assertTrue("no picture before the end in full night: $el", el.all { it > PalisadesTokens.Natural.NIGHT_EL - 0.5 })
+        assertTrue("most pictures in dawn or dusk light: $el", el.count { it < PalisadesTokens.Animation.GLIDE_TWILIGHT_TOP_EL } >= 2 * n / 3)
+        assertTrue("in order", m.zipWithNext().all { (a, b) -> !b.isBefore(a) })
+    }
+
+    /** Chris's 3a with 21 Dec: a glide from the night before first light starts at first light, not hours earlier. */
+    @Test fun glideFromTheNightStartsAtFirstLight() {
+        val from = LocalDateTime.of(2026, 12, 11, 0, 1).atZone(zone).toInstant()
+        val fr = (1..30).map { 1f - (1f - it / 30f).let { x -> x * x * x } }
+        val m = TileModel.glideMoments(from, at(10, 0), fr, day)
+        val el = m.map { day.pos(it).elevation }
+        assertTrue("no picture in full night: $el", el.all { it > PalisadesTokens.Natural.NIGHT_EL - 0.5 })
+        assertTrue("the first ones in the dawn: $el", el.first() < 0.0)
+    }
+
+    private companion object {
+        const val VERSION_SKY_60 = 4142997119L
+        const val VERSION_SKY_60_V1 = 1197656446L
+    }
 }

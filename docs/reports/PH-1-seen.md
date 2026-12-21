@@ -9,6 +9,31 @@ quarter hour, longer the longer away, up to 5 s), 3a (after a day away, start fr
 launcher's side is on its main branch (commit ba4bcc3); its release build was still running when this
 was written.
 
+## 21 Dec: the jump after hours away, fixed (v0.1.18)
+
+Chris, 21 Dec: "I waited a few hours so I would see a long smooth animation but instead when I went to it it
+just jumped to the current sun location. I'd like a smooth animation, including a smooth transition from
+daylight to twilight to night time."
+
+**Why it jumped.** Each picture has a version number, and the launcher names the one it shows when it calls.
+The number was worked out partly from a value that is new each time Android starts the app (the look's
+settings, through Kotlin's hashCode). While Chris was away, Android closed Palisades; when the launcher called,
+the restarted app no longer recognised the picture on the tile, and its rule for a picture it doesn't recognise
+is to swap with no glide. The session's Java gives the same value on every run, which is why the tests never
+caught it. The version is now worked out from the settings' text, the same in every run (test
+`versionIsTheSameInEveryProcess`, which pins two versions to fixed numbers).
+
+**Smoother dusk and dawn.** The glide's 30 pictures were spread by the clock and eased, so a glide from 1 PM
+into the night spent about 0.6 s on the whole sunset and the rest on unchanging night. Now they are spread by
+how much the light changes: full night counts nothing, dawn and dusk (the Sun below 6 degrees) count three
+times as much as the day (tokens `GLIDE_TWILIGHT_TOP_EL`, `GLIDE_TWILIGHT_WEIGHT`). The glide still eases to a
+gentle stop.
+
+![Before and now, eight of each glide's 30 pictures](PH-1-seen/glide-spacing.png)
+
+The first time after installing v0.1.18 the tile swaps once without a glide: the picture it shows has an
+old-style number.
+
 ## What the app does now (PH1-02, ANI-01)
 
 - `/info` says `on_view` = 1. When the tile comes on screen the launcher calls the app with the version
