@@ -8,7 +8,8 @@ makes the tile change only when it is seen (launcher contract 4): CI run 13 pass
 (https://github.com/Wotworth/Palisades/releases/tag/v0.1.13, versionName 0.1.13, signed with the Palisades
 key). It needs the launcher's contract-4 release: that is **v0.9.207** (20 Dec, run 207 passed; contract 4 from
 ba4bcc3 plus test fixes; signed with the key Palisades checks). **v0.1.17** adds the 2012 rock fall to
-version 2 (Chris's choice 4, 20 Dec); install it in place of v0.1.13 (v0.1.14 to v0.1.16 were mockup commits). With launcher v0.9.197, v0.1.13 keeps
+version 2 (Chris's choice 4, 20 Dec; CI run 17 passed, release https://github.com/Wotworth/Palisades/releases/tag/v0.1.17,
+versionName 0.1.17, signed with the Palisades key); install it in place of v0.1.13 (v0.1.14 to v0.1.16 were mockup commits). With launcher v0.9.197, v0.1.13 keeps
 the quarter-hour looks, as before. v0.1.12 is the same tile as v0.1.11 (the
 mockup commit) and needn't be installed. v0.1.10's details: (13 Dec, commit 8c8d81f,
 https://github.com/Wotworth/Palisades/releases/tag/v0.1.10): CI passed (65 tests) and the release exists,
