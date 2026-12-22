@@ -288,16 +288,18 @@ fun DrawScope.drawPalisadesTile(scene: TileScene, look: Look, tile: TileSize, me
             if (look.seasonal) drawRiverSeason(view, scene, tile)
 
             // GFX-03: the crossing point; after the Sun has gone, a set marker (a half Sun on the cliff line).
+            // Chris, 22 Dec: no ring until the Sun is in the picture.
             val cx = view.x(crossAz); val cy = view.y(day.skyline(crossAz))
+            val morning = beforeSunIn(scene, view, tile, t)
             if (up) {
-                drawCircle(white, St.MARKER_RADIUS, Offset(cx, cy), style = Stroke(St.MARKER_STROKE))
+                if (!morning) drawCircle(white, St.MARKER_RADIUS, Offset(cx, cy), style = Stroke(St.MARKER_STROKE))
             } else {
                 val r = St.MARKER_RADIUS + 0.6f
                 drawArc(sunColor, 180f, 180f, true, Offset(cx - r, cy - r), Size(2 * r, 2 * r))
             }
 
-            // TXT-01: "Behind the Palisades 4:05 · Sunset 4:28", the longest form that fits.
-            drawTimes(scene, tile, measurer, white)
+            // TXT-01: "Behind the Palisades 4:05 · Sunset 4:28", the longest form that fits; in the morning, sunrise first.
+            drawTimes(scene, tile, measurer, white, morning)
         }
     }
 }
@@ -572,11 +574,46 @@ internal fun DrawScope.drawPolyline(pts: List<Offset>, color: Color, width: Floa
 
 private val TIME = DateTimeFormatter.ofPattern("h:mm")
 
-/** TXT-01: the times line, white, Selawik Regular 12 epx at the launcher's label place. */
-internal fun DrawScope.drawTimes(scene: TileScene, tile: TileSize, measurer: TextMeasurer, white: Color) {
+/**
+ * GFX-03 (Chris, 22 Dec, his 3): the first moment today the Sun's centre is inside the picture ([view] on [tile]), the
+ * minute it comes in; [SunDay.behindCliffs] if it never does. Until then (the night before dawn and the morning, the
+ * Sun behind the viewer) the crossing ring is not drawn and the text line starts with sunrise.
+ */
+internal fun sunEnters(day: SunDay, view: View, tile: TileSize): Instant = synchronized(entersCache) {
+    val key = listOf(day.date, view.azFrom, view.sx, view.sy, view.yWater, tile)
+    entersCache.getOrPut(key) {
+        var t = day.sunrise
+        var found: Instant? = null
+        while (t.isBefore(day.behindCliffs)) {
+            val p = day.pos(t)
+            val x = view.x(p.azimuth); val y = view.y(p.elevation)
+            if (x in 0f..tile.w && y in 0f..view.yWater.toFloat()) { found = t; break }
+            t = t.plusSeconds(60)
+        }
+        if (entersCache.size > 32) entersCache.clear()
+        found ?: day.behindCliffs
+    }
+}
+private val entersCache = HashMap<List<Any>, Instant>()
+
+/** GFX-03, Chris's 3 (22 Dec): live, today, and the Sun not yet in the picture at [t]. */
+internal fun beforeSunIn(scene: TileScene, view: View, tile: TileSize, t: Instant): Boolean =
+    scene.live && scene.sunUp(t) && t.isBefore(sunEnters(scene.day, view, tile))
+
+/**
+ * TXT-01: the times line, white, Selawik Regular 12 epx at the launcher's label place. [morning] (Chris, 22 Dec, his 2):
+ * before the Sun is in the picture, "Sunrise 7:17 · Behind the Palisades 4:04"; otherwise "... · Sunset 4:31".
+ */
+internal fun DrawScope.drawTimes(scene: TileScene, tile: TileSize, measurer: TextMeasurer, white: Color, morning: Boolean = false) {
     val behind = TIME.format(scene.day.behindCliffs.atZone(scene.zone))
     val sunset = TIME.format(scene.day.sunset.atZone(scene.zone))
-    val candidates = listOf(
+    val sunrise = TIME.format(scene.day.sunrise.atZone(scene.zone))
+    val candidates = if (morning) listOf(
+        "Sunrise $sunrise · Behind the Palisades $behind",
+        "Sunrise $sunrise · Palisades $behind",
+        "Sunrise $sunrise · Cliffs $behind",
+        "$sunrise · $behind",
+    ) else listOf(
         "Behind the Palisades $behind · Sunset $sunset",
         "Palisades $behind · Sunset $sunset",
         "Cliffs $behind · Sunset $sunset",

@@ -21,6 +21,28 @@ class SunSanityTest {
         assertEquals(302.0, jun.sunsetPos.azimuth, 2.0)
     }
 
+    /** Chris, 22 Dec (the morning's text line): sunrise at the viewpoint, 22 Dec 2026, about 7:17 AM as published for New York. */
+    @Test fun sunriseInDecember() {
+        val d = Fixtures.day(2026, 12, 22)
+        val local = d.sunrise.atZone(java.time.ZoneId.of("America/New_York")).toLocalTime()
+        assertTrue("sunrise $local", local.isAfter(java.time.LocalTime.of(7, 14)) && local.isBefore(java.time.LocalTime.of(7, 20)))
+        assertEquals("the top edge at the flat horizon", 0.0, Sun.topEdge(d.pos(d.sunrise)), 0.01)
+    }
+
+    /**
+     * Chris, 22 Dec, his 3: the ring waits until the Sun comes into the picture. On the wide tile in December that is
+     * early afternoon, after noon and before the Sun goes behind the cliffs.
+     */
+    @Test fun sunEntersTheWideTileAfterNoon() {
+        val d = Fixtures.day(2026, 12, 22)
+        val (jun, dec, eq) = TileModel.referenceDays(d.date, h)
+        val scene = io.github.wotworth.palisades.ui.TileScene(d, d.solarNoon, h, jun, dec, eq)
+        val view = io.github.wotworth.palisades.ui.viewFor(scene, TileSettings().look(), io.github.wotworth.palisades.ui.TileSize.WIDE)
+        val enters = io.github.wotworth.palisades.ui.sunEnters(d, view, io.github.wotworth.palisades.ui.TileSize.WIDE)
+        assertTrue("$enters", enters.isAfter(d.solarNoon) && enters.isBefore(d.behindCliffs))
+        println("SUN-ENTERS wide, 22 Dec: ${t.format(enters.atZone(java.time.ZoneId.of("America/New_York")))}")
+    }
+
     @Test fun solsticeNoonElevations() {
         val dec = Fixtures.day(2026, 12, 21); val jun = Fixtures.day(2027, 6, 21)
         assertEquals(25.6, dec.pos(dec.solarNoon).elevation, 1.0)

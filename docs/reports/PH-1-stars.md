@@ -6,7 +6,7 @@ into the app (option 2), and added: "When I wake up in the morning and check my 
 animation of the stars rotating and then animating into the sky getting lighter for the sun rise", and "make sure
 the star map is accurate to the time of year".
 
-**Nothing here has run on a phone.** Version 0.1.19.
+**Nothing here has run on a phone.** Versions 0.1.19 (the stars) and 0.1.20 (the morning line and ring).
 
 ## What the app does now (SKY-01, ANI-01)
 
@@ -34,11 +34,19 @@ southwest and west. Before dawn: Orion's Betelgeuse setting in the west. June: R
 12 of the 30 pictures, with the moment each shows and when it plays. The trails are longest in the middle of the
 night, where the glide moves fastest.
 
+## The morning line and ring (v0.1.20)
+
+Chris's 7:10 AM screenshot showed the right picture (dawn; the Sun is behind the viewer, in the southeast), but
+the ring on the cliffs and "Behind the Palisades 4:04" read as the Sun being behind the Palisades. His choice (2
+and 3): until the Sun comes into the picture (on the wide tile in late December, about 1:30 PM), the line reads
+"Sunrise 7:17 · Behind the Palisades 4:04" and there is no ring. From then on, as before.
+
 ## Tests in the session
 
 - Whole suite once: 85 tests, 3 failed. All three checked the old one-picture night; after updating them their
   classes passed, 32 of 32. New: StarsTest (positions against astropy), the night and dawn glide spacing in
   TileModelTest, StarsMockupTest (the two pictures above).
+- v0.1.20: whole suite once, 86 tests, 0 failed (new: sunrise time, when the Sun enters the wide tile).
 - Drawing time on the session machine (not the phone): night to 9 AM, 4.3 s; a night glide, 2.8 s. The launcher
   waits up to 8 s and uses a later answer too.
 

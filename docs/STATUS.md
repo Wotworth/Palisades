@@ -91,7 +91,8 @@ from the phone has come back yet.
    swaps once), then runs that report's steps with launcher v0.9.207.
    22 Dec: v0.1.18's morning tile was right (Chris's 7:10 AM screenshot shows the dawn sky; the Sun is behind the
    viewer then). **v0.1.19** adds the real stars (SKY-01, docs/reports/PH-1-stars.md): night pictures each quarter
-   hour, glides through the night turn the stars. Chris tests it next. These replace steps 6 to 8 and 13 to 15 of the older report (the quarter-hour timer
+   hour, glides through the night turn the stars. **v0.1.20** (Chris's 2 and 3): until the Sun is in the picture
+   the line starts "Sunrise 7:17" and the cliff ring is hidden. Chris tests v0.1.20 next. These replace steps 6 to 8 and 13 to 15 of the older report (the quarter-hour timer
    no longer runs once the launcher calls `seen`); its other steps still apply.
 1. Chris runs the phone steps at the end of docs/reports/PH-1-natural.md with launcher v0.9.197 or later
    and Palisades v0.1.10: the battery setup (5 steps), then steps 1 to 14. Step 15 comes 17 days later

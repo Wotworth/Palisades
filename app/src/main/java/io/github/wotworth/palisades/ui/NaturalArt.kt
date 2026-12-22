@@ -133,17 +133,19 @@ internal fun DrawScope.drawNaturalTile(scene: TileScene, look: Look, tile: TileS
                 white.copy(alpha = K.PATH_BELOW_ALPHA), pathStroke, dash)
 
             // GFX-03: the crossing point; after the Sun has gone, a set marker (a half Sun on the cliff line).
+            // Chris, 22 Dec: no ring until the Sun is in the picture.
             val cx = view.x(crossAz); val cy = view.y(day.skyline(crossAz))
-            if (up) {
+            val morning = beforeSunIn(scene, view, tile, t)
+            if (up && !morning) {
                 drawCircle(argb(N.PATH_EDGE).copy(alpha = 0.28f), St.MARKER_RADIUS, Offset(cx, cy), style = Stroke(St.MARKER_STROKE + 1.1f))
                 drawCircle(white.copy(alpha = ink), St.MARKER_RADIUS, Offset(cx, cy), style = Stroke(St.MARKER_STROKE))
-            } else {
+            } else if (!up) {
                 val r = St.MARKER_RADIUS + 0.6f
                 drawArc(mix(argb(N.SUN_LOW), Color.White, 0.15f).copy(alpha = ink), 180f, 180f, true, Offset(cx - r, cy - r), Size(2 * r, 2 * r))
             }
 
-            // TXT-01: the times line.
-            drawTimes(scene, tile, measurer, white)
+            // TXT-01: the times line; in the morning, sunrise first (Chris, 22 Dec).
+            drawTimes(scene, tile, measurer, white, morning)
         }
     }
 }

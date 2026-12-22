@@ -109,6 +109,16 @@ class SunDay(val date: LocalDate, val horizon: Horizon, val treeLine: Double = P
         sec((a + b) / 2)
     }
 
+    /** Official sunrise (Chris, 22 Dec, for the morning's text line): the top edge's apparent elevation reaches 0. */
+    val sunrise: Instant = run {
+        val f = { t: Double -> Sun.topEdge(pos(sec(t))) }
+        var b = solarNoon.epochSecond.toDouble()
+        var a = b
+        while (f(a) >= 0) { b = a; a -= 60.0; require(b - a < 13 * 3600 && solarNoon.epochSecond - a < 13 * 3600) { "no sunrise on $date" } }
+        while (b - a > PalisadesTokens.Sun.ROOT_TOLERANCE_S) { val m = (a + b) / 2; if (f(m) < 0) a = m else b = m }
+        sec((a + b) / 2)
+    }
+
     /** Official sunset: the top edge's apparent elevation reaches 0 (the flat horizon). */
     val sunset: Instant = findAfterNoon { p -> Sun.topEdge(p) - 0.0 }
 
