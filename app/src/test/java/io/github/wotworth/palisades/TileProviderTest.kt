@@ -326,7 +326,8 @@ class TileProviderTest {
         engine.update()
         val c = info(p)
         assertEquals(0, c.frames); assertEquals(LocalDateTime.of(2026, 12, 11, 17, 0), c.next)
-        // Night: one picture until just after midnight.
+        // Night: without the launcher's "seen", the next look is still just after midnight (SKY-01: the stars turn,
+        // so a look in between draws them where they are now).
         now = dec11(19, 0)
         engine.update()
         val d = info(p)
@@ -334,7 +335,7 @@ class TileProviderTest {
         assertEquals(LocalDateTime.of(2026, 12, 12, 0, 1), d.next)
         now = dec11(22, 30)
         engine.update()
-        assertEquals(d.version, info(p).version)
+        assertTrue(d.version != info(p).version)
         val night = wide(p)
         val sky = night.getPixel(348, 20)
         assertTrue("a dark sky at night: %08X".format(sky), (0..2).all { k -> (sky shr (8 * k) and 0xFF) < 90 })

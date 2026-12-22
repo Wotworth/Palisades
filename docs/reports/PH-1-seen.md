@@ -31,6 +31,9 @@ gentle stop.
 
 ![Before and now, eight of each glide's 30 pictures](PH-1-seen/glide-spacing.png)
 
+(22 Dec, v0.1.19: full night now counts too, up to two hours' worth, because the stars turn; glides over an hour
+ease in and out. The picture shows the spacing as it is now. See PH-1-stars.md.)
+
 The first time after installing v0.1.18 the tile swaps once without a glide: the picture it shows has an
 old-style number.
 

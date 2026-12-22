@@ -105,6 +105,8 @@ class TileScene(
     val live: Boolean = true,
     /** ANI-01, version 2's glide: the moment this picture of it shows (its light and Sun), in place of the eased clock. */
     val frameTime: Instant? = null,
+    /** SKY-01, a glide's picture: the moment of the picture before, so the stars are drawn trailing from there. */
+    val trailFrom: Instant? = null,
 ) {
     /** Ease-out (cubic): quick start, gentle stop. */
     val eased: Float get() = 1f - (1f - progress.coerceIn(0f, 1f)).let { it * it * it }
@@ -116,8 +118,8 @@ class TileScene(
     fun sunUp(t: Instant): Boolean = !live || (!t.isBefore(day.date.atStartOfDay(zone).toInstant()) && t.isBefore(day.behindCliffs))
 
     /** The same scene at another moment; ANI-01: gliding there from [from], [progress] of the way. */
-    fun at(now: Instant, from: Instant? = null, progress: Float = 1f, frameTime: Instant? = null) =
-        TileScene(day, now, horizon, june, december, equinox, accent, from, progress, live, frameTime)
+    fun at(now: Instant, from: Instant? = null, progress: Float = 1f, frameTime: Instant? = null, trailFrom: Instant? = null) =
+        TileScene(day, now, horizon, june, december, equinox, accent, from, progress, live, frameTime, trailFrom)
 }
 
 /**

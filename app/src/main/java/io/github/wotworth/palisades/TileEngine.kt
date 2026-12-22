@@ -25,6 +25,8 @@ import io.github.wotworth.palisades.ui.TileScene
 import io.github.wotworth.palisades.ui.TileSize
 import io.github.wotworth.palisades.ui.drawPalisadesTile
 import io.github.wotworth.palisades.ui.naturalLand
+import io.github.wotworth.palisades.ui.starCatalog
+import io.github.wotworth.palisades.ui.starsRead
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -156,7 +158,7 @@ class TileEngine(
     /** PH1-02: schedules the next look. */
     fun plan(now: Instant = clock()) {
         if (onView) Work.cancel(context)
-        else Work.schedule(context, TileModel.nextUpdate(now, days(TileModel.dateAt(now))[0], settings()))
+        else Work.schedule(context, TileModel.nextUpdate(now, days(TileModel.dateAt(now))[0], settings(), quarterAtNight = false))
     }
 
     /**
@@ -377,13 +379,14 @@ class TileEngine(
             val from = Instant.ofEpochMilli(state.glideFrom!!)
             val look = state.settings.look()
             // Each picture's moment, spread by how much the light changes (night counts nothing, dawn and dusk more than
-            // the day), eased to a gentle stop. The cliffs and river are worked out at a few of those moments (the light
+            // the day; SKY-01: night as the day, up to a cap), eased (see TileModel.glideEase). The cliffs and river are worked out at a few of those moments (the light
             // on them changes through dusk) and blended between the nearest two for each picture.
             val a = PalisadesTokens.Animation
             val span = (scene.now.toEpochMilli() - from.toEpochMilli()).coerceAtLeast(1L)
             val keys = (2 + (span / 3_600_000.0 / a.LAND_KEY_HOURS).toInt()).coerceAtMost(a.LAND_KEYS_MAX)
             val day = days(state.date)[0]
-            val fractions = (1..n).map { i -> scene.at(scene.now, from, i.toFloat() / n).eased }
+            val hours = TileModel.glideHours(state)
+            val fractions = (1..n).map { i -> TileModel.glideEase(i.toFloat() / n, hours) }
             val moments = TileModel.glideMoments(from, scene.now, fractions, day)
             val keyMoments = TileModel.glideMoments(from, scene.now, (0 until keys).map { it.toFloat() / (keys - 1) }, day)
             val lands = (0 until keys).map { j ->
@@ -392,7 +395,8 @@ class TileEngine(
             }
             val landNew = lands.last()
             files.forEachIndexed { i, f ->
-                val moment = scene.at(scene.now, from, (i + 1f) / n, moments[i])
+                // SKY-01: each picture but the last shows the stars' trail since the picture before.
+                val moment = scene.at(scene.now, from, (i + 1f) / n, moments[i], if (i == n - 1) null else if (i == 0) from else moments[i - 1])
                 val p = fractions[i] * (keys - 1)
                 val k = p.toInt().coerceAtMost(keys - 2)
                 val land = if (i == n - 1) landNew else blendImages(lands[k], lands[k + 1], p - k)
@@ -534,6 +538,10 @@ class TileEngine(
          * version 2's cliffs and river when they have been worked out already (the glide).
          */
         fun render(context: Context, scene: TileScene, s: TileSettings, tile: TileSize, w: Int, h: Int, layer: Layer, land: ImageBitmap? = null): Bitmap {
+            if (!starsRead) {
+                starCatalog = runCatching { context.assets.open(PalisadesTokens.Stars.ASSET).use { Stars.parse(it) } }.getOrDefault(emptyList())
+                starsRead = true
+            }
             val image = ImageBitmap(w, h)
             val density = Density(1f)
             val measurer = TextMeasurer(createFontFamilyResolver(context), density, LayoutDirection.Ltr)

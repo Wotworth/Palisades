@@ -131,7 +131,9 @@ class TileSeenTest {
         val p = provider()
         val v0 = start(p)
         now = at(12, 9, 0)
+        val t0 = System.nanoTime()
         val v1 = seen(p, v0)
+        println("SEEN-COST-MORNING wide 696x342, from the night before first light: seen answered in ${(System.nanoTime() - t0) / 1_000_000} ms (this machine)")
         val s = engine.shown()
         assertEquals(v0, s.glideFromVersion)
         assertEquals(LocalDateTime.of(2026, 12, 12, 0, 1), Instant.ofEpochMilli(s.glideFrom!!).atZone(TileModel.zone).toLocalDateTime())
@@ -152,9 +154,14 @@ class TileSeenTest {
         val v1 = seen(p, v0)
         val i = info(p)
         assertEquals(v0, i.glideFrom); assertTrue(i.frames > 20)
-        // Night to later the same night: one picture, nothing to glide.
+        // SKY-01: night to later the same night: the stars turn, a glide.
         now = at(11, 22, 0)
-        assertEquals(v1, seen(p, v1))
+        val t0 = System.nanoTime()
+        val v2 = seen(p, v1)
+        println("SEEN-COST-NIGHT wide 696x342, 7:30 to 10 PM: seen answered in ${(System.nanoTime() - t0) / 1_000_000} ms (this machine)")
+        assertTrue(v2 != v1)
+        val j = info(p)
+        assertEquals(v1, j.glideFrom); assertTrue(j.frames >= 20)
     }
 
     /** A picture this app doesn't know (from before an update): the latest picture, without a glide. */

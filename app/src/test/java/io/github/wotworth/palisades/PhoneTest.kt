@@ -174,7 +174,7 @@ class PhoneTest {
         } while (e.glideFrames(e.update(), tile) == 0)
         println("NATURAL-SUN-IN wide, 11 Dec: the first glide is at ${DateTimeFormatter.ofPattern("h:mm a").format(sunIn.atZone(TileModel.zone))}")
         val moments = listOf(
-            Triple(dec11(3, 0), "night-am", "night: one picture from just after midnight until first light"),
+            Triple(dec11(3, 0), "night-", "night: the real stars, turning (a new picture each quarter hour while seen)"),
             Triple(dec11(5, 45), "sky-", "first light, the first of the day's quarter hours"),
             Triple(dec11(6, 45), "sky-", "dawn"),
             Triple(dec11(7, 15), "sky-", "sunrise, behind you: the light reaches the cliff top"),
@@ -185,7 +185,7 @@ class PhoneTest {
             Triple(dec11(16, 15), "dusk-", "behind the Palisades: the set marker"),
             Triple(dec11(16, 45), "dusk-", "after sunset"),
             Triple(dec11(17, 30), "dusk-", "dusk"),
-            Triple(dec11(21, 0), "night-pm", "night: one picture from dark until midnight"),
+            Triple(dec11(21, 0), "night-", "night: the stars of the evening sky"),
         )
         val time = DateTimeFormatter.ofPattern("h:mm a")
         val shots = moments.map { (t, slot, note) ->
@@ -231,7 +231,7 @@ class PhoneTest {
             // (the session machine's wide-tile glide), not a phone's.
             val cost = if (name == "settings") DrawCost(20, 2124) else null
             captureRoboImage(File(outNatural, "$name.png").path) {
-                MetroTheme { SettingsPage(s.settings, preview, "0.1.18", cost) {} }
+                MetroTheme { SettingsPage(s.settings, preview, "0.1.19", cost) {} }
             }
         }
         SettingsStore(c).put(TileSettings())

@@ -237,9 +237,7 @@ object PalisadesTokens {
         /** The glare spilling over the ridge in front of the Sun: radius as a share of the tile width, alpha. */
         const val SPILL_W = 0.16f
         const val SPILL_ALPHA = 0.42f
-        /** Night: one star per this many square epx, how bright; the city's glow down the river to the south. */
-        const val STAR_CELL_EPX = 9f
-        const val STAR_BRIGHT = 0.85f
+        /** Night: the city's glow down the river to the south (the stars: [Stars]). */
         const val CITY_GLOW = 0xFFB87E5CL
         const val CITY_GLOW_AZ = 194.0
         const val CITY_GLOW_REACH_DEG = 22f
@@ -492,7 +490,50 @@ object PalisadesTokens {
      * along the arc from where it was at the last refresh to where it is now (ease-out), and in fall the
      * falling leaves drift down a little. Nothing else moves, and nothing moves between refreshes.
      */
+    /**
+     * SKY-01 (Chris, 22 Dec: "the stars represent the true constellations from this perspective"): the real
+     * stars (Yale Bright Star Catalogue, assets/stars.csv, made by tools/stars/make_stars.py).
+     */
+    object Stars {
+        const val ASSET = "stars.csv"
+        /**
+         * The faintest star drawn in a fully dark sky. From the viewpoint's shore the eye sees to about magnitude 3;
+         * 4.5 is darker than that, so the constellations' shapes read (Claude's default, 22 Dec; Chris can change it).
+         */
+        const val MAG_LIMIT = 4.5f
+        /** The faintest star showing as the Sun sinks: at each Sun elevation (degrees), this magnitude; MAG_LIMIT below the last. */
+        val TWILIGHT_SUN_EL = doubleArrayOf(-2.0, -6.0, -10.0, -14.0, -18.0)
+        val TWILIGHT_MAG = floatArrayOf(-1.5f, 1.5f, 3.0f, 4.0f, MAG_LIMIT)
+        /** A star fades in over this many magnitudes above the faintest showing. */
+        const val FADE_MAG = 0.8f
+        /** Brightness of the faintest star drawn, and of magnitude 0 and brighter (0..1, screened over the sky). */
+        const val BRIGHT_FAINT = 0.4f
+        const val BRIGHT_MAX = 1.0f
+        /** Size (Gaussian radius, in pixels of the phone's screen) of the faintest star and of magnitude 0 and brighter. */
+        const val SIZE_FAINT_PX = 0.75f
+        const val SIZE_BRIGHT_PX = 1.9f
+        /** Near the horizon, stars dim through more air: to 1/e at this elevation (degrees). */
+        const val EXTINCTION_DEG = 3.5f
+        /**
+         * In a glide each picture shows the stars' trail since the picture before (as a long exposure does), so they
+         * are seen to turn: the tail this bright compared with the head, each sample along the trail this bright (the
+         * samples overlap, so a trail shows about a quarter as bright as its star), and one sample every this many pixels.
+         */
+        const val TRAIL_TAIL = 0.15f
+        const val TRAIL_DENSITY = 0.1f
+        const val TRAIL_STEP_PX = 0.6f
+        const val TRAIL_SAMPLES_MAX = 240
+    }
+
     object Animation {
+        /**
+         * SKY-01 (Chris, 22 Dec): at night the stars turn, so a glide through the night is no longer skipped: a
+         * minute of full night counts as much as a minute of day, but all the night in a glide together counts as
+         * no more than this many minutes of day, so hours of night don't crowd out dusk and dawn.
+         */
+        const val GLIDE_NIGHT_WEIGHT_MAX = 120.0
+        /** A glide over more than this many hours eases in and out (starts gently, stops gently); a shorter one eases out. */
+        const val GLIDE_EASE_INOUT_H = 1.0
         /**
          * ANI-01, version 2 (Chris, 21 Dec, smooth day to twilight to night): a glide's pictures are spread by how much
          * the light changes. Dawn and dusk (the Sun below this many degrees and above -18) count this many times as much

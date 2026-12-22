@@ -8,6 +8,9 @@ import io.github.wotworth.palisades.Horizon
 import io.github.wotworth.palisades.PalisadesTokens
 import io.github.wotworth.palisades.PalisadesTokens.Natural as N
 import io.github.wotworth.palisades.SeasonLook
+import io.github.wotworth.palisades.Star
+import io.github.wotworth.palisades.Stars
+import java.time.Instant
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.atan
@@ -100,6 +103,18 @@ private val SHADOW_TAPS = floatArrayOf(1.6f, 4.5f, 11f, 26f)
  * without pictures; the app always draws it.
  */
 @Volatile internal var drawRockFall: Boolean = true
+/** SKY-01: the stars (assets/stars.csv), read once by [TileEngine.render]; empty until then, or if it can't be read. */
+@Volatile internal var starCatalog: List<Star> = emptyList()
+@Volatile internal var starsRead = false
+
+/** SKY-01: the faintest star showing with the Sun at [sunEl] degrees (PalisadesTokens.Stars.TWILIGHT_SUN_EL and _MAG). */
+internal fun faintestShowing(sunEl: Double): Float {
+    val st = PalisadesTokens.Stars
+    val e = st.TWILIGHT_SUN_EL; val m = st.TWILIGHT_MAG
+    if (sunEl >= e[0]) return -9f
+    for (i in 1 until e.size) if (sunEl >= e[i]) return m[i - 1] + (m[i] - m[i - 1]) * ((e[i - 1] - sunEl) / (e[i - 1] - e[i])).toFloat()
+    return st.MAG_LIMIT
+}
 /** Mockups only: the sky drawn pure magenta, so a test can trace the land's outline exactly. */
 @Volatile internal var mockKeySky: Boolean = false
 private val RF = PalisadesTokens.RockFall
@@ -317,22 +332,76 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         return c
     }
 
-    /** A star, if one stands at this pixel: a fixed scatter of faint points and a few bright ones. */
-    private fun star(c: C3, xe: Float, ye: Float, el: Float): C3 {
-        val cs = N.STAR_CELL_EPX
-        val cx = floor(xe / cs).toInt(); val cy = floor(ye / cs).toInt()
-        val k = cx * 7919 + cy * 104729
-        if (hash01(k, 95) < 0.4f) return c
-        val mag = hash01(k, 93)
-        val b = (0.12f + 0.88f * mag * mag * mag * mag * mag) * N.STAR_BRIGHT * night * (1f - exp(-max(el, 0f) / 3.5f))
-        if (b < 0.02f) return c
-        val x0 = (cx + 0.15f + 0.7f * hash01(k, 91)) * cs; val y0 = (cy + 0.15f + 0.7f * hash01(k, 92)) * cs
-        val dx = (xe - x0) * px; val dy = (ye - y0) * px
-        val size = 0.55f + 0.5f * mag
-        val f = exp(-(dx * dx + dy * dy) / (size * size))
-        if (f < 0.02f) return c
-        val warmth = hash01(k, 94)
-        return screen(c, c3(0.85f + 0.15f * warmth, 0.9f, 1f - 0.2f * warmth), b * f)
+    /**
+     * SKY-01 (Chris, 22 Dec): the real stars ([starCatalog]) where they stand at [TileScene.dotTime], screened over the
+     * sky in [r], [g], [b]. They come out one by one as the sky darkens (the faintest showing follows the Sun's depth),
+     * dim near the horizon, and set behind the cliffs (the land is drawn over the sky). In a glide's picture each star
+     * trails back to where it stood at the picture before ([TileScene.trailFrom]), so the sky is seen to turn.
+     */
+    private fun drawStars(r: FloatArray, g: FloatArray, b: FloatArray) {
+        val cat = starCatalog
+        if (cat.isEmpty() || !scene.live) return
+        val st = PalisadesTokens.Stars
+        val limit = faintestShowing(sunEl)
+        if (limit < -1.5f) return
+        val to = scene.dotTime
+        val from = scene.trailFrom?.takeIf { it.isBefore(to) }
+        // Samples along the trail: enough that the fastest star (15 degrees an hour on the sky) moves TRAIL_STEP_PX between them.
+        val hours = if (from == null) 0.0 else (to.toEpochMilli() - from.toEpochMilli()) / 3_600_000.0
+        val movePx = hours * 15.0 * max(sx, sy) * px
+        val k = if (from == null) 1 else ceil(movePx / st.TRAIL_STEP_PX).toInt().coerceIn(1, st.TRAIL_SAMPLES_MAX)
+        val showing = cat.filter { it.mag <= limit + st.FADE_MAG }
+        // Only the stars that come near the picture during the trail: looked at every 20 minutes, with room for the
+        // 5 degrees the sky turns between looks.
+        val checks = if (from == null) listOf(to) else {
+            val n = ceil(hours * 3.0).toInt().coerceAtLeast(1)
+            (0..n).map { Instant.ofEpochMilli(from.toEpochMilli() + (to.toEpochMilli() - from.toEpochMilli()) * it / n) }
+        }
+        val margin = if (from == null) 1.0 else 6.0
+        val azLo = view.az(0f) - margin; val azHi = view.az(tile.w.toFloat()) + margin
+        val elHi = (yw / sy) + margin
+        val frames = checks.map { Stars.frame(it) }
+        val stars = showing.filter { s -> frames.any { f -> Stars.position(s, f).let { it.azimuth in azLo..azHi && it.elevation in -margin..elHi } } }
+        if (stars.isEmpty()) return
+        for (q in 0 until k) {
+            val head = q == k - 1
+            val t = if (k == 1) to else Instant.ofEpochMilli(from!!.toEpochMilli() + (to.toEpochMilli() - from.toEpochMilli()) * q / (k - 1))
+            val frame = Stars.frame(t)
+            // Along the trail: from a faint tail to the full head, each sample thinned so their overlap adds up to about one.
+            val along = if (k == 1) 1f else q / (k - 1f)
+            val weight = if (head) 1f else (st.TRAIL_TAIL + (1f - st.TRAIL_TAIL) * along * along) * st.TRAIL_DENSITY
+            for (s in stars) {
+                val p = Stars.position(s, frame)
+                if (p.elevation < -1.0) continue
+                val x = view.x(p.azimuth) * px; val y = view.y(p.elevation) * px
+                if (x < -4f || x > w + 4f || y < -4f || y > h + 4f) continue
+                val fade = smooth01((limit + st.FADE_MAG - s.mag) / st.FADE_MAG)
+                val bright = smooth01((st.MAG_LIMIT - s.mag) / st.MAG_LIMIT)
+                val a = (st.BRIGHT_FAINT + (st.BRIGHT_MAX - st.BRIGHT_FAINT) * bright) * fade *
+                    (1f - exp(-max(p.elevation.toFloat(), 0f) / st.EXTINCTION_DEG)) * weight
+                if (a < 0.01f) continue
+                val size = st.SIZE_FAINT_PX + (st.SIZE_BRIGHT_PX - st.SIZE_FAINT_PX) * bright
+                // Blue-white to orange by the star's colour index.
+                val warm = smooth01((s.bv + 0.2f) / 1.8f)
+                val cr = 0.8f + 0.2f * warm; val cg = 0.88f + 0.04f * (1f - abs(warm - 0.5f) * 2f); val cb = 1f - 0.35f * warm
+                val rad = ceil(size * 2.5f).toInt()
+                val x0 = floor(x).toInt(); val y0 = floor(y).toInt()
+                for (yy in y0 - rad..y0 + rad) {
+                    if (yy < 0 || yy >= h) continue
+                    for (xx in x0 - rad..x0 + rad) {
+                        if (xx < 0 || xx >= w) continue
+                        val dx = xx + 0.5f - x; val dy = yy + 0.5f - y
+                        val f = a * exp(-(dx * dx + dy * dy) / (size * size))
+                        if (f < 0.004f) continue
+                        val n = yy * w + xx
+                        // Screen: brightens toward white without ever passing it.
+                        r[n] = 1f - (1f - r[n]) * (1f - f * cr)
+                        g[n] = 1f - (1f - g[n]) * (1f - f * cg)
+                        b[n] = 1f - (1f - b[n]) * (1f - f * cb)
+                    }
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------------ the land
@@ -980,17 +1049,21 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
     }
 
     fun skyImage(): ImageBitmap {
-        val out = IntArray(w * h)
+        val n = w * h
+        val r = FloatArray(n); val g = FloatArray(n); val b = FloatArray(n)
         for (j in 0 until h) {
             val ye = (j + 0.5f) / px
             val el = (yw - ye) / sy
             for (i in 0 until w) {
                 val xe = (i + 0.5f) / px
-                var c = sky(i, el, xe, min(ye, yw), 1f)
-                if (night > 0.01f && el > 0f) c = star(c, xe, ye, el)
-                out[j * w + i] = pack(min(c.r, 1f), min(c.g, 1f), min(c.b, 1f), 1f, i, j)
+                val c = sky(i, el, xe, min(ye, yw), 1f)
+                val k = j * w + i
+                r[k] = min(c.r, 1f); g[k] = min(c.g, 1f); b[k] = min(c.b, 1f)
             }
         }
+        drawStars(r, g, b)
+        val out = IntArray(n)
+        for (j in 0 until h) for (i in 0 until w) { val k = j * w + i; out[k] = pack(r[k], g[k], b[k], 1f, i, j) }
         return Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
     }
 

@@ -89,7 +89,15 @@ Chris's spec of 11 Dec 2026, with IDs. MUST unless marked SHOULD or COULD.
   a longer gap the picture changes in one step (DECISIONS). With wp-launcher's tile contract 4 (Chris,
   20 Dec) the tile changes only when it is seen: it glides from the picture last seen to now, through
   dusk and night in version 2, 1.5 s for a quarter hour up to 5 s for four hours or more; a picture from
-  an earlier day glides from today's dark sky before first light (DECISIONS).
+  an earlier day glides from today's dark sky before first light (DECISIONS). Version 2's glide pictures are
+  spread by how much the light changes, so dusk and dawn get most of them (Chris, 21 Dec); a glide over an
+  hour eases in and out (22 Dec).
+- SKY-01 (Chris, 22 Dec) MUST: version 2's night sky shows the real stars (Yale Bright Star Catalogue, to
+  magnitude 4.5, a token) where they stand from the viewpoint at that moment, so the constellations change
+  through the night and through the year. They come out one by one at dusk and fade at dawn, and set behind
+  the cliffs. The night has a picture each quarter hour like the day, and a glide through the night shows the
+  stars turning (each picture trails them back to the picture before). A glide from last night's sky into
+  the morning turns the stars, then lightens into dawn. Built straight into the app at Chris's choice (option 2).
 
 ## 7. Tile and text
 

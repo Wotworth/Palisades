@@ -138,7 +138,7 @@ open class TileProvider : ContentProvider() {
         // When this picture next changes. Contract 4: the launcher calls `seen` then, if the tile is on screen.
         val e = engine()
         val next = if (e.onView) TileModel.nextUpdate(e.now(), e.days(TileModel.dateAt(e.now()))[0], s.settings)
-            else TileModel.nextUpdate(Instant.ofEpochMilli(s.updatedAt), day, s.settings)
+            else TileModel.nextUpdate(Instant.ofEpochMilli(s.updatedAt), day, s.settings, quarterAtNight = false)
         return MatrixCursor(INFO_COLUMNS).apply {
             // Frames exist only if the Sun has a track to move along and, for version 2, is in the picture,
             // which depends on the tile's size: the one on Start is the size asked for last.

@@ -128,22 +128,22 @@ class TileModelTest {
     }
 
     @Test fun naturalSlotsThroughTheDay() {
-        assertEquals("night-am", TileModel.slot(at(3, 0), day, v2))
+        assertEquals("night-12", TileModel.slot(at(3, 0), day, v2))      // SKY-01: night has quarter hours too
         assertEquals("sky-24", TileModel.slot(at(6, 10), day, v2))       // dawn: the Sun about 11 degrees down
         assertEquals("sky-40", TileModel.slot(at(10, 5), day, v2))
         assertEquals("sky-60", TileModel.slot(at(15, 7), day, v2))
         assertEquals("dusk-64", TileModel.slot(day.behindCliffs.plusSeconds(1), day, v2))   // 4:01 PM
         assertEquals("dusk-69", TileModel.slot(at(17, 20), day, v2))     // the Sun about 9 degrees down
-        assertEquals("night-pm", TileModel.slot(at(19, 0), day, v2))
+        assertEquals("night-76", TileModel.slot(at(19, 0), day, v2))
         assertEquals("day", TileModel.slot(at(15, 7), day, v2.copy(live = false)))
     }
 
     /** Every look of one day, from just after midnight to just after the next. */
-    private fun looks(d: SunDay, s: TileSettings): List<Instant> {
+    private fun looks(d: SunDay, s: TileSettings, quarterAtNight: Boolean = false): List<Instant> {
         val end = d.date.plusDays(1).atStartOfDay(zone).toInstant()
         var t = d.date.atStartOfDay(zone).toInstant().plusSeconds(60)
         val out = mutableListOf<Instant>()
-        while (t.isBefore(end)) { t = TileModel.nextUpdate(t, d, s); out += t }
+        while (t.isBefore(end)) { t = TileModel.nextUpdate(t, d, s, quarterAtNight); out += t }
         return out
     }
 
@@ -160,7 +160,10 @@ class TileModelTest {
         assertTrue(lit.drop(1).all { it.atZone(zone).minute % 15 == 0 || it == day.behindCliffs.plusSeconds(PalisadesTokens.Live.AFTER_BEHIND_S) })
         assertTrue(day.behindCliffs.plusSeconds(PalisadesTokens.Live.AFTER_BEHIND_S) in lit)
         assertTrue("dark by the quarter hour after the Sun is 18 degrees down", day.pos(dark.minusSeconds(900)).elevation >= -18.0)
-        // Night is one picture: nothing more until just after midnight.
+        // SKY-01: while the tile is on screen, the night's stars turn every quarter hour too.
+        val seenLooks = looks(day, v2, quarterAtNight = true)
+        assertTrue(seenLooks.zipWithNext().all { (a, b) -> Duration.between(a, b).seconds in 1..900 })
+        // Without the launcher's "seen" (background looks), night is one look: nothing more until just after midnight.
         assertEquals(dark, looks[looks.size - 2])
         assertEquals(LocalDateTime.of(2026, 12, 12, 0, 1).atZone(zone).toInstant(), looks.last())
         // And every look before midnight shows something new.
@@ -189,10 +192,11 @@ class TileModelTest {
         assertEquals("dusk-64", c.slot); assertNotNull(c.dotAt); assertNull(c.glideFrom)
         val d = TileModel.next(c, at(16, 15, 2), day, v2)
         assertEquals("dusk-65", d.slot); assertNull(d.glideFrom); assertTrue(c.version != d.version)
-        // Night: one picture until midnight, whatever the time.
+        // SKY-01: night changes each quarter hour too (the stars turn), at its own moment.
         val e = TileModel.next(d, at(19, 0), day, v2)
-        assertEquals("night-pm", e.slot); assertNull(e.dotAt)
-        assertTrue(TileModel.next(e, at(22, 30), day, v2) === e)
+        assertEquals("night-76", e.slot); assertEquals(at(19, 0).toEpochMilli(), e.dotAt)
+        assertTrue(TileModel.next(e, at(19, 10), day, v2) === e)
+        assertEquals("night-90", TileModel.next(e, at(22, 30), day, v2).slot)
         // Changing the look starts afresh: no glide from the other look's picture.
         val f = TileModel.next(a, at(15, 15, 5), day, on)
         assertEquals("dot-61", f.slot); assertNull(f.glideFrom)
@@ -234,27 +238,36 @@ class TileModelTest {
         assertTrue(s.copy(settings = v2.copy(direction = Direction.B)).version != s.version)
     }
 
-    /** Chris, 21 Dec: a glide into the night spends its pictures on dusk, not on the dark hours after it. */
-    @Test fun glideIntoTheNightSpendsItsPicturesOnDusk() {
-        val to = TileModel.moment(TileState(date, "night-pm", null, null, v2, 0L))!!
-        val n = 30
-        val fr = (1..n).map { 1f - (1f - it.toFloat() / n).let { x -> x * x * x } }
-        val m = TileModel.glideMoments(at(13, 0), to, fr, day)
-        assertEquals(to, m.last())
-        val el = m.dropLast(1).map { day.pos(it).elevation }
-        assertTrue("no picture before the end in full night: $el", el.all { it > PalisadesTokens.Natural.NIGHT_EL - 0.5 })
-        assertTrue("most pictures in dawn or dusk light: $el", el.count { it < PalisadesTokens.Animation.GLIDE_TWILIGHT_TOP_EL } >= 2 * n / 3)
-        assertTrue("in order", m.zipWithNext().all { (a, b) -> !b.isBefore(a) })
+    /** The moments of a 30-picture glide of [hours] from [from] to [to], eased as the app eases it. */
+    private fun moments(from: Instant, to: Instant): List<Instant> {
+        val hours = (to.toEpochMilli() - from.toEpochMilli()) / 3_600_000.0
+        return TileModel.glideMoments(from, to, (1..30).map { TileModel.glideEase(it / 30f, hours) }, day)
     }
 
-    /** Chris's 3a with 21 Dec: a glide from the night before first light starts at first light, not hours earlier. */
-    @Test fun glideFromTheNightStartsAtFirstLight() {
-        val from = LocalDateTime.of(2026, 12, 11, 0, 1).atZone(zone).toInstant()
-        val fr = (1..30).map { 1f - (1f - it / 30f).let { x -> x * x * x } }
-        val m = TileModel.glideMoments(from, at(10, 0), fr, day)
+    /**
+     * Chris, 21 Dec, with SKY-01 (22 Dec): a glide into the night spends most of its pictures on dusk, and its last few
+     * on the stars turning, however long the night has been.
+     */
+    @Test fun glideIntoTheNightSpendsItsPicturesOnDusk() {
+        val to = at(23, 45)
+        val m = moments(at(13, 0), to)
+        assertEquals(to, m.last())
+        assertTrue("in order", m.zipWithNext().all { (a, b) -> !b.isBefore(a) })
         val el = m.map { day.pos(it).elevation }
-        assertTrue("no picture in full night: $el", el.all { it > PalisadesTokens.Natural.NIGHT_EL - 0.5 })
-        assertTrue("the first ones in the dawn: $el", el.first() < 0.0)
+        val night = el.count { it < PalisadesTokens.Natural.NIGHT_EL }
+        val dusk = el.count { it >= PalisadesTokens.Natural.NIGHT_EL && it < PalisadesTokens.Animation.GLIDE_TWILIGHT_TOP_EL }
+        assertTrue("a few pictures of the turning stars: $el", night in 3..10)
+        assertTrue("most in dusk: $el", dusk >= 12)
+    }
+
+    /** Chris, 22 Dec: on waking, the stars turn, then the sky lightens for sunrise. */
+    @Test fun glideFromTheNightTurnsTheStarsThenDawn() {
+        val m = moments(LocalDateTime.of(2026, 12, 11, 0, 1).atZone(zone).toInstant(), at(7, 1))
+        val el = m.map { day.pos(it).elevation }
+        val night = el.count { it < PalisadesTokens.Natural.NIGHT_EL }
+        assertTrue("the stars first: $el", el.first() < PalisadesTokens.Natural.NIGHT_EL && night in 5..15)
+        assertTrue("then the dawn: $el", el.count { it >= PalisadesTokens.Natural.NIGHT_EL } >= 15)
+        assertTrue("in order", el.zipWithNext().all { (a, b) -> b >= a - 1e-6 || a < -30 })
     }
 
     private companion object {
