@@ -4,7 +4,7 @@ Chris, 31 Dec, with a photo from his window just after sunrise: "You can see the
 the rising sun. But the screenshot of the tile on my phone didn't show this. Can you update the animation to
 reflect the gradual illumination as the sun rises?"
 
-**Nothing here has run on a phone.**
+**Nothing here has run on a phone.** v0.1.21: the light and the shadow; v0.1.22: the moving edge (below).
 
 ## What was wrong
 
@@ -38,12 +38,41 @@ is still grey.
 
 ![The wide tile on 31 Dec, 7:12 to 7:45 AM: before (left) and with the hills' shadow (right)](PH-1-sunrise/morning.png)
 
+## 31 Dec, later: a moving line, not on and off (v0.1.22)
+
+Chris on v0.1.21: "It still either seems illuminated or not vs a drifting line."
+
+Why: to keep a glide quick, the cliffs were drawn only at its ends (and once every two hours between) and each
+glide picture faded from one to the next. From 7:15 to 7:30 that's an unlit picture fading into a lit one, so the
+light came on everywhere at once. The glide also starts fast and slows down, so the fade was over in its first
+few pictures. And the picture changed only each quarter hour, so a look at 7:25 could still show 7:15.
+
+Now:
+
+- **The edge moves down in the glide.** Where the light is coming down, each end of the glide is drawn twice,
+  cliffs fully lit and fully shaded, along with where on the picture the shade ends at each Sun height. Each glide
+  picture puts the edge where it is at its own moment. On 31 Dec, from 7:15 to 7:45, a spot high on the face
+  lights at picture 7 and one at the foot of the slope at picture 12, of 21.
+- **The glide moves evenly through it.** A glide through those minutes eases in and out instead of rushing at
+  the start, and a long glide (from last night to the morning) gives those minutes more pictures than the rest of
+  dawn.
+- **A picture every 3 minutes while the light comes down** (about 25 minutes on a December morning), instead
+  of every quarter hour.
+- **Cost:** the extra cliff drawings make the wake-up glide (from the night to 9 AM) take 5.1 s on the session
+  machine, up from 4.2 s. The launcher waits up to 8 s and still plays a late glide. The phone's time is unknown.
+
+![A glide from 7:15 to 7:45 on 31 Dec, pictures 6 to 13 of 21: the edge comes down the cliffs](PH-1-sunrise/glide.png)
+
 ## Tests
 
 - ShadeTest (new): with the Sun in the east-south-east, the top of the cliffs sees it below the horizon and
   the river's edge 1.5° to 3° up, and no spot is in deeper shade than the one below it; the table's values
   interpolate between lines and hold at its edges.
-- SunriseLightMockupTest (new) draws the picture above.
+- SunriseLightMockupTest (new) draws the pictures above. Its glide check: the spot high on the face lights at
+  least 4 pictures before the spot at the foot (7 and 12 of 21), and the picture changes every 3 minutes from
+  the light's first minute (7:18 on 31 Dec).
+- TileModelTest: 64 updates on 11 Dec (was 54) and 90 on 21 Jun (was 81), the extra ones every 3 minutes while
+  the light comes down.
 - Pictures that show a morning changed slightly in the other reports (PH-1-natural/day.png,
   PH-1-seen/glide-spacing.png, mockups/v2/v1-v2-today.png).
 

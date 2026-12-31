@@ -157,7 +157,13 @@ class TileModelTest {
         val dark = looks.first { it.isAfter(day.solarNoon) && day.pos(it).elevation < -18.0 }
         val lit = looks.filter { !it.isAfter(dark) }
         lit.zipWithNext().forEach { (a, b) -> assertTrue("$a to $b", Duration.between(a, b).seconds in 1..900) }
-        assertTrue(lit.drop(1).all { it.atZone(zone).minute % 15 == 0 || it == day.behindCliffs.plusSeconds(PalisadesTokens.Live.AFTER_BEHIND_S) })
+        // LIT-01: while the morning light comes down the cliffs, every 3 minutes, from the minute it starts.
+        // (and the look that ends it, on the next 3 minutes after the light has reached the river).
+        val odd = lit.drop(1).filterNot { it.atZone(zone).minute % 15 == 0 || it == day.behindCliffs.plusSeconds(PalisadesTokens.Live.AFTER_BEHIND_S) || TileModel.rising(it, day) }
+        assertTrue("$odd", odd.size <= 1 && odd.all { TileModel.rising(it.minusSeconds(PalisadesTokens.Live.RISE_UPDATE_MINUTES * 60), day) })
+        val rise = lit.filter { TileModel.rising(it, day) }
+        rise.zipWithNext().forEach { (a, b) -> assertTrue("$a to $b", Duration.between(a, b).seconds <= PalisadesTokens.Live.RISE_UPDATE_MINUTES * 60) }
+        assertTrue("the light's first minute", !TileModel.rising(rise.first().minusSeconds(60), day))
         assertTrue(day.behindCliffs.plusSeconds(PalisadesTokens.Live.AFTER_BEHIND_S) in lit)
         assertTrue("dark by the quarter hour after the Sun is 18 degrees down", day.pos(dark.minusSeconds(900)).elevation >= -18.0)
         // SKY-01: while the tile is on screen, the night's stars turn every quarter hour too.
@@ -176,8 +182,8 @@ class TileModelTest {
         val time = java.time.format.DateTimeFormatter.ofPattern("h:mm a")
         fun line(d: SunDay, l: List<Instant>) = "${d.date}: ${l.size} looks, first light ${time.format(l.first().atZone(zone))}, dark ${time.format(l[l.size - 2].atZone(zone))}"
         println("NATURAL-UPDATES ${line(day, looks)}; ${line(june, summer)}; version 1: ${looks(day, on).size} and ${looks(june, on).size}")
-        assertEquals(54, looks.size)     // 5:32 AM, the quarter hours 5:45 AM to 6:15 PM (51), 4:01:29 PM, 12:01 AM
-        assertEquals(81, summer.size)    // 3:16 AM, the quarter hours 3:30 AM to 10:45 PM (78), 8:07:36 PM, 12:01 AM
+        assertEquals(64, looks.size)     // LIT-01: 10 more, every 3 minutes while the light comes down the cliffs; 5:32 AM, the quarter hours 5:45 AM to 6:15 PM (51), 4:01:29 PM, 12:01 AM
+        assertEquals(90, summer.size)    // LIT-01: 9 more; 3:16 AM, the quarter hours 3:30 AM to 10:45 PM (78), 8:07:36 PM, 12:01 AM
     }
 
     @Test fun naturalGlidesOnlyWhileTheSunMoves() {

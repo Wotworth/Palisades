@@ -568,6 +568,8 @@ object PalisadesTokens {
          */
         const val GLIDE_TWILIGHT_TOP_EL = 6.0
         const val GLIDE_TWILIGHT_WEIGHT = 3.0
+        /** LIT-01: ...and the minutes the morning light comes down the cliffs (PalisadesTokens.Live.RISE_FROM_EL to _TO_EL) this many times. */
+        const val GLIDE_RISE_WEIGHT = 8.0
         const val GLIDE_WEIGHT_STEPS = 600
         const val DURATION_MS = 1500L
         /** ANI-01: pictures the app draws for the glide (the last one is the new tile); the launcher plays them over DURATION_MS. */
@@ -669,6 +671,14 @@ object PalisadesTokens {
     object Live {
         /** The Sun dot moves on every quarter hour of the clock while it is up in the drawn window. */
         const val UPDATE_MINUTES = 15L
+        /**
+         * LIT-01 (Chris, 31 Dec): in the morning, while the Sun is between these elevations, its light is coming
+         * down the cliffs (the hills' shadow, PalisadesTokens.Shade, ends between about -0.5° and 3°): the picture
+         * changes every RISE_UPDATE_MINUTES instead, and a glide through it moves the shadow's edge picture by picture.
+         */
+        const val RISE_UPDATE_MINUTES = 3L
+        const val RISE_FROM_EL = -1.0
+        const val RISE_TO_EL = 3.5
         /** The new day's picture is made this long after local midnight (the viewpoint's time zone). */
         const val AFTER_MIDNIGHT_S = 60L
         /** One extra update this long after the Sun goes behind the cliffs, for the set marker. */

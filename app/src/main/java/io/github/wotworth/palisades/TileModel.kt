@@ -82,6 +82,14 @@ object TileModel {
     fun dateAt(now: Instant): LocalDate = now.atZone(zone).toLocalDate()
 
     private fun quarter(now: Instant) = now.atZone(zone).toLocalTime().toSecondOfDay() / quarterS
+    private val riseS = PalisadesTokens.Live.RISE_UPDATE_MINUTES * 60
+
+    /** LIT-01: in the morning, the minutes in which the sunlight is coming down the cliffs (PalisadesTokens.Live.RISE_FROM_EL to _TO_EL). */
+    fun rising(t: Instant, day: SunDay): Boolean {
+        if (!t.isBefore(day.solarNoon)) return false
+        val el = day.pos(t).elevation
+        return el >= PalisadesTokens.Live.RISE_FROM_EL && el <= PalisadesTokens.Live.RISE_TO_EL
+    }
 
     /** The slot for [now] (see [TileState]). */
     fun slot(now: Instant, day: SunDay, s: TileSettings): String = when {
@@ -90,6 +98,8 @@ object TileModel {
             // SKY-01 (22 Dec): the stars turn all night, so the night has quarter hours too ("night-am" and
             // "night-pm", one picture each, came before; [moment] still reads them).
             day.pos(now).elevation < NIGHT_EL -> "night-" + quarter(now)
+            // LIT-01: the morning light coming down the cliffs moves on every few minutes.
+            rising(now, day) -> "sky-r" + now.atZone(zone).toLocalTime().toSecondOfDay() / riseS
             now.isBefore(day.behindCliffs) -> "sky-" + quarter(now)
             else -> "dusk-" + quarter(now)
         }
@@ -183,8 +193,13 @@ object TileModel {
         // SKY-01: the night's stars turn, so it counts, but all of it together no more than GLIDE_NIGHT_WEIGHT_MAX.
         val nightMin = el.count { it < NIGHT_EL } * stepMin
         val nightW = if (nightMin > a.GLIDE_NIGHT_WEIGHT_MAX) a.GLIDE_NIGHT_WEIGHT_MAX / nightMin else 1.0
+        // LIT-01: the minutes in which the morning light comes down the cliffs count most.
+        val noon = day.solarNoon.toEpochMilli()
         fun weight(i: Int): Double = stepMin * when {
-            el[i] < NIGHT_EL -> nightW; el[i] < a.GLIDE_TWILIGHT_TOP_EL -> a.GLIDE_TWILIGHT_WEIGHT; else -> 1.0
+            el[i] < NIGHT_EL -> nightW
+            t(i) < noon && el[i] >= PalisadesTokens.Live.RISE_FROM_EL && el[i] <= PalisadesTokens.Live.RISE_TO_EL -> a.GLIDE_RISE_WEIGHT
+            el[i] < a.GLIDE_TWILIGHT_TOP_EL -> a.GLIDE_TWILIGHT_WEIGHT
+            else -> 1.0
         }
         val cum = DoubleArray(steps + 1)
         for (i in 1..steps) cum[i] = cum[i - 1] + weight(i - 1)
@@ -206,12 +221,20 @@ object TileModel {
     /**
      * ANI-01: how far (0..1) a glide's picture at [p] (0..1 of its playing time) is along its way. A glide of up to
      * [PalisadesTokens.Animation.GLIDE_EASE_INOUT_H] hours eases out (quick start, gentle stop); a longer one, which may
-     * start among turning stars, eases in and out (SKY-01, 22 Dec).
+     * start among turning stars, eases in and out (SKY-01, 22 Dec), and so does one through the minutes the morning light
+     * comes down the cliffs ([sunrise], LIT-01, 31 Dec: an ease-out spent the whole of it in the first few pictures).
      */
-    fun glideEase(p: Float, hours: Double): Float {
+    fun glideEase(p: Float, hours: Double, sunrise: Boolean = false): Float {
         val q = p.coerceIn(0f, 1f)
-        return if (hours > PalisadesTokens.Animation.GLIDE_EASE_INOUT_H) ((1 - kotlin.math.cos(Math.PI * q)) / 2).toFloat()
+        return if (sunrise || hours > PalisadesTokens.Animation.GLIDE_EASE_INOUT_H) ((1 - kotlin.math.cos(Math.PI * q)) / 2).toFloat()
         else 1f - (1f - q).let { it * it * it }
+    }
+
+    /** LIT-01: whether the time from [from] to [to] passes through the minutes the morning light comes down the cliffs ([rising]). */
+    fun passesSunrise(from: Instant, to: Instant, day: SunDay): Boolean {
+        var t = from
+        while (!t.isAfter(to)) { if (rising(t, day)) return true; t = t.plusSeconds(60) }
+        return rising(to, day)
     }
 
     private fun startOfNight(date: LocalDate): Instant = date.atStartOfDay(zone).toInstant().plusSeconds(60)
@@ -232,7 +255,12 @@ object TileModel {
             // ([quarterAtNight] false: background looks) the night is still one look before first light, one after midnight.
             if (day.pos(now).elevation < NIGHT_EL) return if (quarterAtNight) quarter
                 else if (now.isBefore(day.solarNoon)) firstLight(now, day) else midnight
-            return minOf(quarter, if (now.isBefore(afterBehind)) afterBehind else midnight)
+            val next = minOf(quarter, if (now.isBefore(afterBehind)) afterBehind else midnight)
+            // LIT-01: every few minutes while the light comes down the cliffs, from the minute it starts.
+            if (rising(now, day)) return minOf(next, now.plusSeconds(riseS - sod % riseS))
+            var t = now.plusSeconds(60 - sod % 60)
+            while (t.isBefore(next)) { if (rising(t, day)) return t; t = t.plusSeconds(60) }
+            return next
         }
         val start = pathStart(day, s.direction)
         if (now.isBefore(start)) return start

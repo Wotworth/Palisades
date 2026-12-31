@@ -25,6 +25,12 @@ import io.github.wotworth.palisades.ui.TileScene
 import io.github.wotworth.palisades.ui.TileSize
 import io.github.wotworth.palisades.ui.drawPalisadesTile
 import io.github.wotworth.palisades.ui.naturalLand
+import io.github.wotworth.palisades.ui.naturalLandShade
+import io.github.wotworth.palisades.ui.blendAngles
+import io.github.wotworth.palisades.ui.shadeMix
+import io.github.wotworth.palisades.ui.sunriseGain
+import kotlin.math.max
+import kotlin.math.min
 import io.github.wotworth.palisades.ui.starCatalog
 import io.github.wotworth.palisades.ui.starsRead
 import io.github.wotworth.palisades.ui.shadeRead
@@ -378,6 +384,7 @@ class TileEngine(
         val n = files.size
         val scene = scene(state, accent)
         if (state.settings.natural) {
+            readTables(context)
             val from = Instant.ofEpochMilli(state.glideFrom!!)
             val look = state.settings.look()
             // Each picture's moment, spread by how much the light changes (night counts nothing, dawn and dusk more than
@@ -388,11 +395,27 @@ class TileEngine(
             val keys = (2 + (span / 3_600_000.0 / a.LAND_KEY_HOURS).toInt()).coerceAtMost(a.LAND_KEYS_MAX)
             val day = days(state.date)[0]
             val hours = TileModel.glideHours(state)
-            val fractions = (1..n).map { i -> TileModel.glideEase(i.toFloat() / n, hours) }
+            val sunrise = TileModel.passesSunrise(from, scene.now, day)
+            val fractions = (1..n).map { i -> TileModel.glideEase(i.toFloat() / n, hours, sunrise) }
             val moments = TileModel.glideMoments(from, scene.now, fractions, day)
             val keyMoments = TileModel.glideMoments(from, scene.now, (0 until keys).map { it.toFloat() / (keys - 1) }, day)
+            // LIT-01 (Chris, 31 Dec: "either illuminated or not vs a drifting line"): between two cliff pictures in
+            // which the morning light is coming down the cliffs, each glide picture finds the shadow's edge at its own
+            // moment, from the cliffs drawn fully lit and fully shaded, instead of fading one picture into the next.
+            val keyPos = keyMoments.map { day.pos(it) }
+            val keyEl = keyPos.map { it.elevation }
+            val live = PalisadesTokens.Live
+            fun sweeping(k: Int) = keyMoments[k].isBefore(day.solarNoon) &&
+                max(keyEl[k], keyEl[k + 1]) >= live.RISE_FROM_EL && min(keyEl[k], keyEl[k + 1]) <= live.RISE_TO_EL
+            val shades = (0 until keys).map { j ->
+                if ((j > 0 && sweeping(j - 1)) || (j < keys - 1 && sweeping(j)))
+                    naturalLandShade(if (j == keys - 1) scene else scene.at(keyMoments[j]), look, tile, w) else null
+            }
+            // The cliffs at each key moment; one drawn lit and shaded is mixed from those (the last is drawn as it is, to the pixel).
             val lands = (0 until keys).map { j ->
+                val sh = shades[j]
                 if (j == keys - 1) naturalLand(scene, look, tile, w)
+                else if (sh != null) shadeMix(sh.lit, sh.shaded, sh.angles, keyEl[j], sunriseGain(keyEl[j], keyPos[j].azimuth))
                 else naturalLand(scene.at(keyMoments[j]), look, tile, w)
             }
             val landNew = lands.last()
@@ -401,12 +424,22 @@ class TileEngine(
                 val moment = scene.at(scene.now, from, (i + 1f) / n, moments[i], if (i == n - 1) null else if (i == 0) from else moments[i - 1])
                 val p = fractions[i] * (keys - 1)
                 val k = p.toInt().coerceAtMost(keys - 2)
-                val land = if (i == n - 1) landNew else blendImages(lands[k], lands[k + 1], p - k)
+                val s0 = shades[k]; val s1 = shades[k + 1]
+                val land = if (i == n - 1) landNew
+                    else if (s0 != null && s1 != null && sweeping(k)) {
+                        val t = p - k
+                        val lit = blendImages(s0.lit, s1.lit, t); val shaded = blendImages(s0.shaded, s1.shaded, t)
+                        val sp = day.pos(moments[i])
+                        shadeMix(lit, shaded, blendAngles(s0.angles, s1.angles, t), sp.elevation, sunriseGain(sp.elevation, sp.azimuth)).also {
+                            lit.asAndroidBitmap().recycle(); shaded.asAndroidBitmap().recycle()
+                        }
+                    } else blendImages(lands[k], lands[k + 1], p - k)
                 write(render(context, moment, state.settings, tile, w, h, Layer.FULL, land), f)
                 // Each in-between land is used once: give its memory back now, not when Android gets round to it.
                 if (land !== landNew) land.asAndroidBitmap().recycle()
             }
             lands.forEach { it.asAndroidBitmap().recycle() }
+            shades.forEach { it?.recycle() }
             // The last one is the new tile, to the pixel: keep it as that too.
             val full = pictureFile(state, tile, w, h, accent, Layer.FULL.name.lowercase())
             if (!full.exists()) {
@@ -539,7 +572,8 @@ class TileEngine(
          * PH1-01: draws the tile off-screen into a bitmap (the same code as the mockups). [land] is
          * version 2's cliffs and river when they have been worked out already (the glide).
          */
-        fun render(context: Context, scene: TileScene, s: TileSettings, tile: TileSize, w: Int, h: Int, layer: Layer, land: ImageBitmap? = null): Bitmap {
+        /** SKY-01, LIT-01: reads the stars and the hills' shadow from the app's assets, once. */
+        fun readTables(context: Context) {
             if (!starsRead) {
                 starCatalog = runCatching { context.assets.open(PalisadesTokens.Stars.ASSET).use { Stars.parse(it) } }.getOrDefault(emptyList())
                 starsRead = true
@@ -548,6 +582,10 @@ class TileEngine(
                 shadeTable = runCatching { context.assets.open(PalisadesTokens.Shade.ASSET).use { Shade.parse(it) } }.getOrNull()
                 shadeRead = true
             }
+        }
+
+        fun render(context: Context, scene: TileScene, s: TileSettings, tile: TileSize, w: Int, h: Int, layer: Layer, land: ImageBitmap? = null): Bitmap {
+            readTables(context)
             val image = ImageBitmap(w, h)
             val density = Density(1f)
             val measurer = TextMeasurer(createFontFamilyResolver(context), density, LayoutDirection.Ltr)

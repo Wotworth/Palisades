@@ -103,7 +103,9 @@ Chris's spec of 11 Dec 2026, with IDs. MUST unless marked SHOULD or COULD.
   cliffs, then down the face and the wooded slope to the river, as it climbs over the hills behind the viewer.
   Where each spot first sees the Sun comes from USGS 3DEP elevation (assets/shade.csv, made by
   tools/horizon/make_shade.py), for every Sun direction through the year. The low Sun's light is deep pink-red,
-  turning orange then white as it climbs. A glide through the morning shows the light coming down.
+  turning orange then white as it climbs. A glide through the morning shows the light coming down: the edge
+  between sun and shade moves down the cliffs picture by picture (Chris, 31 Dec: "either illuminated or not vs a
+  drifting line"), and while the light comes down the picture changes every 3 minutes, not every quarter hour.
 
 ## 7. Tile and text
 

@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -54,6 +55,51 @@ private fun pixels(tile: TileSize, width: Float) = Pair(width.roundToInt().coerc
 fun naturalLand(scene: TileScene, look: Look, tile: TileSize, width: Int): ImageBitmap {
     val (w, h) = pixels(tile, width.toFloat())
     return NaturalRender(scene, look, tile, viewFor(scene, look, tile), w, h, w / tile.w).frontImage()
+}
+
+/** LIT-01, for a glide: the land drawn with every spot the hills could shade in sunlight and in shadow, and where each pixel's shade ends. */
+class LandShade(val lit: ImageBitmap, val shaded: ImageBitmap, val angles: FloatArray) {
+    fun recycle() { lit.asAndroidBitmap().recycle(); shaded.asAndroidBitmap().recycle() }
+}
+
+/** [naturalLand]'s [LandShade] for [scene]; null without the shade table or with the Sun too high for the hills' shadow. */
+fun naturalLandShade(scene: TileScene, look: Look, tile: TileSize, width: Int): LandShade? {
+    val (w, h) = pixels(tile, width.toFloat())
+    val view = viewFor(scene, look, tile)
+    val lit = NaturalRender(scene, look, tile, view, w, h, w / tile.w, 1f)
+    val angles = lit.shadeAngles() ?: return null
+    return LandShade(lit.frontImage(), NaturalRender(scene, look, tile, view, w, h, w / tile.w, 0f).frontImage(), angles)
+}
+
+/** Two shade maps blended: [t] of the way from [a] to [b]. */
+fun blendAngles(a: FloatArray, b: FloatArray, t: Float): FloatArray = FloatArray(a.size) { a[it] + (b[it] - a[it]) * t }
+
+/**
+ * LIT-01, for a glide: the land with the Sun at [sunEl]: each pixel [lit] where the Sun has cleared its [angles],
+ * [shaded] where not, soft over PalisadesTokens.Shade.EDGE_DEG, so the shadow's edge moves down the cliffs picture by picture.
+ * [lit] is drawn with the morning light at full strength ([directAt]'s full); [gain] is the share of it the Sun gives now.
+ */
+fun shadeMix(lit: ImageBitmap, shaded: ImageBitmap, angles: FloatArray, sunEl: Double, gain: Float): ImageBitmap {
+    val n = lit.width * lit.height
+    val pl = IntArray(n); val ps = IntArray(n)
+    lit.readPixels(pl); shaded.readPixels(ps)
+    val edge = PalisadesTokens.Shade.EDGE_DEG
+    for (i in 0 until n) {
+        val x = ps[i]; val y = pl[i]
+        if (x == y) continue
+        val f = ((sunEl - angles[i]) / edge + 0.5).toFloat().coerceIn(0f, 1f)
+        val k = (f * f * (3f - 2f * f) * gain * 256f).roundToInt()
+        if (k == 0) continue
+        var out = 0
+        var shift = 0
+        while (shift < 32) {
+            val cx = (x ushr shift) and 0xFF; val cy = (y ushr shift) and 0xFF
+            out = out or (((cx * 256 + (cy - cx) * k + 128) shr 8) shl shift)
+            shift += 8
+        }
+        ps[i] = out
+    }
+    return android.graphics.Bitmap.createBitmap(ps, lit.width, lit.height, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
 }
 
 /** Two pictures of the same size blended: [t] of the way from [a] to [b]. */

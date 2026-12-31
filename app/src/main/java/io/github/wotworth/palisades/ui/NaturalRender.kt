@@ -111,6 +111,20 @@ private val SHADOW_TAPS = floatArrayOf(1.6f, 4.5f, 11f, 26f)
 @Volatile internal var shadeTable: Shade? = null
 @Volatile internal var shadeRead = false
 
+/**
+ * LIT-01: the morning Sun's light on the land, 0..1, with the Sun at [sunEl] degrees and azimuth [sunAz] (with the shade
+ * table; in the afternoon, from WEST_FROM_AZ on, the old ramp to DIRECT_FULL_EL). [full] counts the morning's ramp as done:
+ * a glide's "lit" cliffs are drawn so, and each glide picture scales them by [sunriseGain].
+ */
+internal fun directAt(sunEl: Double, sunAz: Double, full: Boolean = false): Float {
+    val aft = smooth01((sunEl / N.DIRECT_FULL_EL).toFloat())
+    val mor = if (full) 1f else smooth01(((sunEl - N.DIRECT_MORNING_FROM_EL) / (N.DIRECT_MORNING_FULL_EL - N.DIRECT_MORNING_FROM_EL)).toFloat())
+    return mor + (aft - mor) * smooth01(((sunAz - N.WEST_FROM_AZ) / N.WEST_SPAN_AZ).toFloat())
+}
+
+/** LIT-01, for a glide: the share of the full morning light (see [directAt]) the Sun gives at [sunEl], [sunAz]. */
+fun sunriseGain(sunEl: Double, sunAz: Double): Float = directAt(sunEl, sunAz).let { d -> directAt(sunEl, sunAz, true).let { f -> if (f > 1e-4f) (d / f).coerceIn(0f, 1f) else 0f } }
+
 /** SKY-01: the faintest star showing with the Sun at [sunEl] degrees (PalisadesTokens.Stars.TWILIGHT_SUN_EL and _MAG). */
 internal fun faintestShowing(sunEl: Double): Float {
     val st = PalisadesTokens.Stars
@@ -133,7 +147,11 @@ private val SCAR_TONES = RF.TONES.map { c -> floatArrayOf((c shr 16 and 0xFF) / 
  * Works out the natural picture for one moment: [skyImage] (the whole tile) and [frontImage] (the cliffs,
  * their trees and the river, see-through where the sky shows), each [w] x [h] pixels at [px] pixels an epx.
  */
-internal class NaturalRender(private val scene: TileScene, look: Look, private val tile: TileSize, private val view: View, private val w: Int, private val h: Int, private val px: Float) {
+internal class NaturalRender(
+    private val scene: TileScene, look: Look, private val tile: TileSize, private val view: View, private val w: Int, private val h: Int, private val px: Float,
+    /** LIT-01, for a glide: 1 draws every spot the hills could shade in sunlight, 0 in their shadow; negative (the default) as it is. */
+    private val shadeOverride: Float = -1f,
+) {
     private val day = scene.day
     /** With the seasonal touches off (PH1-04) the scene stays in midsummer. */
     private val season: SeasonLook = if (look.seasonal) scene.season else SeasonLook.of(LocalDate.of(day.date.year, 7, 15))
@@ -159,13 +177,9 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
      * The sunlight's strength. With the hills' shadow drawn, the morning Sun (behind the viewer) lights the cliffs
      * as soon as it reaches them, as in Chris's photo (LIT-01); in the afternoon it ramps up as before.
      */
-    private val direct = run {
-        val aft = smooth01((sunEl / N.DIRECT_FULL_EL).toFloat())
-        if (shadeTable == null) aft else {
-            val mor = smooth01(((sunEl - N.DIRECT_MORNING_FROM_EL) / (N.DIRECT_MORNING_FULL_EL - N.DIRECT_MORNING_FROM_EL)).toFloat())
-            mor + (aft - mor) * west
-        }
-    }
+    private val direct = if (shadeTable == null) smooth01((sunEl / N.DIRECT_FULL_EL).toFloat()) else directAt(sunEl, sunAz, shadeOverride >= 0f)
+    /** The light on the river: as [direct], but never counted as full (the river's not part of a glide's shade mix). */
+    private val directWater = if (shadeTable == null) direct else directAt(sunEl, sunAz)
     private val sunCol = run {
         val aft = lerp(c3(N.SUNLIGHT_LOW), c3(N.SUNLIGHT_HIGH), smooth01((sunEl / N.LOW_SUN_EL).toFloat()))
         if (shadeTable == null) aft else lerp(lerp(c3(N.SUNLIGHT_SUNRISE), aft, smooth01((sunEl / N.SUNLIGHT_SUNRISE_EL).toFloat())), aft, west)
@@ -479,6 +493,12 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
      */
     private fun sunHere(c: Int, v: Float): Float {
         if (shades == null) return 1f
+        if (shadeOverride >= 0f) return shadeOverride
+        return smooth01(((sunEl - shadeAngle(c, v)) / PalisadesTokens.Shade.EDGE_DEG + 0.5).toFloat())
+    }
+
+    /** LIT-01: the Sun elevation at which [v] metres up column [c] comes into sunlight (needs [shades]). */
+    private fun shadeAngle(c: Int, v: Float): Float {
         val top = hR[c]; val o = c * Shade.ROWS
         val ang = if (v >= top) {
             val t = ((v - top) / PalisadesTokens.Shade.TREE_M).coerceIn(0f, 1f)
@@ -490,7 +510,25 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
             val t = ((rel - rs[k]) / (rs[k + 1] - rs[k])).coerceIn(0f, 1f)
             shA[o + k] + (shA[o + k + 1] - shA[o + k]) * t
         }
-        return smooth01(((sunEl - ang) / PalisadesTokens.Shade.EDGE_DEG + 0.5).toFloat())
+        return ang
+    }
+
+    /**
+     * LIT-01, for a glide: for each pixel of [frontImage], the Sun elevation at which the land there (or, in the
+     * river, the land it mirrors) comes into sunlight. Null without the shade table or with the Sun high.
+     */
+    fun shadeAngles(): FloatArray? {
+        if (shades == null) return null
+        val out = FloatArray(w * h)
+        for (j in 0 until h) {
+            val y = (j + 0.5f) / px
+            val e = if (y < yw) (yw - y) / sy else (y - yw) / (sy * N.REFLECT_LEN)
+            for (i in 0 until w) {
+                val c = min(i * ss + ss / 2, ws - 1)
+                out[j * w + i] = shadeAngle(c, e * mdeg[c])
+            }
+        }
+        return out
     }
 
     /** The rock face at [v] metres up column [c]. */
@@ -1013,7 +1051,7 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         var c = c3((sk0.r * (1f - image) + lr * k) * N.WATER_REFLECT, (sk0.g * (1f - image) + lg * k) * N.WATER_REFLECT, (sk0.b * (1f - image) + lb * k) * N.WATER_REFLECT)
 
         // Sunlit water and the cliffs' shadow on it; the river's own colour shows more toward the viewer.
-        val lit = direct * (1f - west + west * smooth01((rr - shadow[i]) / 0.3f))
+        val lit = directWater * (1f - west + west * smooth01((rr - shadow[i]) / 0.3f))
         val body = lerp(c3(N.WATER_NIGHT), c3(N.WATER_BODY) * ambientCol, exposure) * (1f + 0.3f * lit)
         c = lerp(c, body, mix01(N.WATER_FAR_BODY, N.WATER_NEAR_BODY, rr))
         c = c * (1f - N.WATER_SHADOW * west * dayness * (1f - lit))
