@@ -98,6 +98,12 @@ Chris's spec of 11 Dec 2026, with IDs. MUST unless marked SHOULD or COULD.
   the cliffs. The night has a picture each quarter hour like the day, and a glide through the night shows the
   stars turning (each picture trails them back to the picture before). A glide from last night's sky into
   the morning turns the stars, then lightens into dawn. Built straight into the app at Chris's choice (option 2).
+- LIT-01 (Chris, 31 Dec, with his photo of the cliffs lit from the top down just after sunrise) MUST: in
+  version 2 the rising Sun lights the Palisades as it really does: first the rim's trees and the top of the
+  cliffs, then down the face and the wooded slope to the river, as it climbs over the hills behind the viewer.
+  Where each spot first sees the Sun comes from USGS 3DEP elevation (assets/shade.csv, made by
+  tools/horizon/make_shade.py), for every Sun direction through the year. The low Sun's light is deep pink-red,
+  turning orange then white as it climbs. A glide through the morning shows the light coming down.
 
 ## 7. Tile and text
 

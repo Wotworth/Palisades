@@ -267,6 +267,19 @@ object PalisadesTokens {
         const val DUSK_END_EL = -12.0
         const val DUSK_SPAN_EL = 14.0
         const val DUSK_BLUE = 0.35f
+        /**
+         * LIT-01 (Chris, 31 Dec 2026): in the morning the sunlight comes down the cliffs from the top as the Sun
+         * climbs over the hills behind the viewer (PalisadesTokens.Shade). Then, with the Sun behind the viewer,
+         * its light reaches full strength between these elevations (in the afternoon DIRECT_FULL_EL holds, as before).
+         */
+        const val DIRECT_MORNING_FROM_EL = -2.0
+        const val DIRECT_MORNING_FULL_EL = 3.0
+        /**
+         * ...and its colour at sunrise, deep pink-red (measured on Chris's photo: the lit rock is about 50% redder
+         * than the shaded, hardly greener or bluer), turning to SUNLIGHT_LOW's by this elevation.
+         */
+        const val SUNLIGHT_SUNRISE = 0xFFFF6133L
+        const val SUNLIGHT_SUNRISE_EL = 5.0
         /** The cliff face looks this way (degrees from north): east-south-east. */
         const val FACE_AZ = 110.0
         /** The Sun is "in the west" (in front of the viewer) from this azimuth, fully after this many degrees more. */
@@ -494,6 +507,20 @@ object PalisadesTokens {
      * SKY-01 (Chris, 22 Dec: "the stars represent the true constellations from this perspective"): the real
      * stars (Yale Bright Star Catalogue, assets/stars.csv, made by tools/stars/make_stars.py).
      */
+    /**
+     * LIT-01 (Chris, 31 Dec 2026, his photo of the cliffs lit from the top down just after sunrise): the shadow
+     * of the hills behind the viewer on the Palisades (assets/shade.csv, made by tools/horizon/make_shade.py).
+     */
+    object Shade {
+        const val ASSET = "shade.csv"
+        /** The table's top row: the rim's trees, this many metres above the skyline point (make_shade.py --tree). */
+        const val TREE_M = 20f
+        /** The shadow's edge is soft over this many degrees of Sun elevation (the Sun's disc is about 0.53°). */
+        const val EDGE_DEG = 0.5f
+        /** Above this elevation the table isn't read: no spot it covers is shaded then. */
+        const val MAX_EL = 16.0
+    }
+
     object Stars {
         const val ASSET = "stars.csv"
         /**

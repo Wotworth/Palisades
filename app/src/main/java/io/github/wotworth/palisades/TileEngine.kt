@@ -27,6 +27,8 @@ import io.github.wotworth.palisades.ui.drawPalisadesTile
 import io.github.wotworth.palisades.ui.naturalLand
 import io.github.wotworth.palisades.ui.starCatalog
 import io.github.wotworth.palisades.ui.starsRead
+import io.github.wotworth.palisades.ui.shadeRead
+import io.github.wotworth.palisades.ui.shadeTable
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -541,6 +543,10 @@ class TileEngine(
             if (!starsRead) {
                 starCatalog = runCatching { context.assets.open(PalisadesTokens.Stars.ASSET).use { Stars.parse(it) } }.getOrDefault(emptyList())
                 starsRead = true
+            }
+            if (!shadeRead) {
+                shadeTable = runCatching { context.assets.open(PalisadesTokens.Shade.ASSET).use { Shade.parse(it) } }.getOrNull()
+                shadeRead = true
             }
             val image = ImageBitmap(w, h)
             val density = Density(1f)

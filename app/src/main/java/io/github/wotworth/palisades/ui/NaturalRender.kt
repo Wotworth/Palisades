@@ -8,6 +8,7 @@ import io.github.wotworth.palisades.Horizon
 import io.github.wotworth.palisades.PalisadesTokens
 import io.github.wotworth.palisades.PalisadesTokens.Natural as N
 import io.github.wotworth.palisades.SeasonLook
+import io.github.wotworth.palisades.Shade
 import io.github.wotworth.palisades.Star
 import io.github.wotworth.palisades.Stars
 import java.time.Instant
@@ -106,6 +107,9 @@ private val SHADOW_TAPS = floatArrayOf(1.6f, 4.5f, 11f, 26f)
 /** SKY-01: the stars (assets/stars.csv), read once by [TileEngine.render]; empty until then, or if it can't be read. */
 @Volatile internal var starCatalog: List<Star> = emptyList()
 @Volatile internal var starsRead = false
+/** LIT-01: the hills' shadow on the cliffs (assets/shade.csv), read once by [TileEngine.render]; null until then, or if it can't be read. */
+@Volatile internal var shadeTable: Shade? = null
+@Volatile internal var shadeRead = false
 
 /** SKY-01: the faintest star showing with the Sun at [sunEl] degrees (PalisadesTokens.Stars.TWILIGHT_SUN_EL and _MAG). */
 internal fun faintestShowing(sunEl: Double): Float {
@@ -147,10 +151,25 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
     private val dayness = smooth01(((sunEl + 6.0) / 12.0).toFloat())
     private val night = smooth01(((-sunEl - 5.0) / 8.0).toFloat())
     private val exposure = N.NIGHT_FLOOR + (1f - N.NIGHT_FLOOR) * smooth01(((sunEl - N.DUSK_END_EL) / N.DUSK_SPAN_EL).toFloat())
-    private val direct = smooth01((sunEl / N.DIRECT_FULL_EL).toFloat())
-    private val sunCol = lerp(c3(N.SUNLIGHT_LOW), c3(N.SUNLIGHT_HIGH), smooth01((sunEl / N.LOW_SUN_EL).toFloat()))
     /** 0 with the Sun behind the viewer (morning), 1 with it in front, over the cliffs (afternoon). */
     private val west = smooth01(((sunAz - N.WEST_FROM_AZ) / N.WEST_SPAN_AZ).toFloat())
+    /** LIT-01: the hills' shadow on the cliffs, while the Sun is low enough for it to matter. */
+    private val shades: Shade? = shadeTable?.takeIf { sunEl < PalisadesTokens.Shade.MAX_EL }
+    /**
+     * The sunlight's strength. With the hills' shadow drawn, the morning Sun (behind the viewer) lights the cliffs
+     * as soon as it reaches them, as in Chris's photo (LIT-01); in the afternoon it ramps up as before.
+     */
+    private val direct = run {
+        val aft = smooth01((sunEl / N.DIRECT_FULL_EL).toFloat())
+        if (shadeTable == null) aft else {
+            val mor = smooth01(((sunEl - N.DIRECT_MORNING_FROM_EL) / (N.DIRECT_MORNING_FULL_EL - N.DIRECT_MORNING_FROM_EL)).toFloat())
+            mor + (aft - mor) * west
+        }
+    }
+    private val sunCol = run {
+        val aft = lerp(c3(N.SUNLIGHT_LOW), c3(N.SUNLIGHT_HIGH), smooth01((sunEl / N.LOW_SUN_EL).toFloat()))
+        if (shadeTable == null) aft else lerp(lerp(c3(N.SUNLIGHT_SUNRISE), aft, smooth01((sunEl / N.SUNLIGHT_SUNRISE_EL).toFloat())), aft, west)
+    }
     private val twilight = 1f - smooth01(((sunEl + 1.0) / 5.0).toFloat())
     /** The sky's own light: by day from all of it, after sunset mostly from the blue overhead (the glow is behind the cliffs). */
     private val ambientCol: C3 = run {
@@ -239,6 +258,7 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
     private val rim = FloatArray(ws)
     private val lxA = FloatArray(ws)        // the Sun's direction as this column sees it: to the right...
     private val lzA = FloatArray(ws)        // ...and toward the viewer (negative with the Sun behind the cliffs)
+    private val shA = FloatArray(if (shades != null) ws * Shade.ROWS else 0)   // LIT-01: the angle the Sun must clear, up the column
 
     private fun buttress(u: Float) = 0.6f * vnoise(u / N.BUTTRESS_M, 61) + 0.4f * vnoise(u / (N.BUTTRESS_M * 0.4f), 62)
 
@@ -260,6 +280,7 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
             val dist = along.dist(a)
             val md = (dist * Math.PI / 180.0).toFloat()
             mdeg[c] = md; um[c] = along.u(a); fU[c] = md / (sx * sub); fV[c] = md / degS
+            shades?.column(a, sunAz, shA, c * Shade.ROWS)
             val u = um[c]
             val r = hz.angleAt(a).toFloat()
             ridge[c] = r
@@ -452,6 +473,26 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         return N.SCREE * rocky[c] * smooth01((fbm2(u / 26f, v / 75f, 261) + 0.02f) / 0.22f) * smooth01((rel - 0.32f) / 0.38f)
     }
 
+    /**
+     * LIT-01: how much of the Sun reaches [v] metres up column [c] past the hills behind the viewer, 0..1. Below
+     * the skyline by the share of its height (Shade.REL); above it, toward the rim's trees.
+     */
+    private fun sunHere(c: Int, v: Float): Float {
+        if (shades == null) return 1f
+        val top = hR[c]; val o = c * Shade.ROWS
+        val ang = if (v >= top) {
+            val t = ((v - top) / PalisadesTokens.Shade.TREE_M).coerceIn(0f, 1f)
+            shA[o + 10] + (shA[o + 11] - shA[o + 10]) * t
+        } else {
+            val rel = v / max(top, 1f); val rs = Shade.REL
+            var k = 0
+            while (k < 9 && rel > rs[k + 1]) k++
+            val t = ((rel - rs[k]) / (rs[k + 1] - rs[k])).coerceIn(0f, 1f)
+            shA[o + k] + (shA[o + k + 1] - shA[o + k]) * t
+        }
+        return smooth01(((sunEl - ang) / PalisadesTokens.Shade.EDGE_DEG + 0.5).toFloat())
+    }
+
     /** The rock face at [v] metres up column [c]. */
     private fun rock(c: Int, v: Float): C3 {
         val u = um[c]; val f = fU[c]; val fy = fV[c]; val sn = snowA[c]
@@ -485,6 +526,8 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
             // Little sunlight reaches into the clefts, less the more it rakes across the face.
             sun *= (1f - (0.45f + 0.45f * abs(sin(dFace))) * cl) * direct
         }
+        val shd = sunHere(c, v)
+        sun *= shd
         // In the clefts and the gullies less of the sky's light arrives; deep in the scar too.
         var amb = (1f - N.ROCK_SHADE * cl) * (0.86f + 0.14f * butt[c]) * (0.9f + 0.16f * r0) * (1f - 0.06f * back)
 
@@ -533,13 +576,13 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         var c = lit(alb, amb, sun)
         if (on > 0f) {
             val brush = if (sn > 0.3f) snowC else lerp(lerp(bareC, greenDark, season.canopy), groundC, 0.3f) * 0.85f
-            c = lerp(c, lit(brush, 1.1f, (0.25f + 0.75f * sinEl) * direct * (if (sun > 0f) 1f else 0.3f)), on * N.LEDGE_ALPHA)
+            c = lerp(c, lit(brush, 1.1f, (0.25f + 0.75f * sinEl) * direct * shd * (if (sun > 0f) 1f else 0.3f)), on * N.LEDGE_ALPHA)
         }
         // The lip of soil on top of the rock. No snow on it: lit by the Sun, a snowy lip read as a white
         // dotted line along the whole cliff top (Chris, 13 Dec).
         if (v > topV) {
             val lip = lerp(groundC * 0.75f, greenDark * 0.8f, season.canopy * 0.6f)
-            c = lerp(c, lit(lip, 1.1f, (0.3f + 0.7f * sinEl) * direct), smooth01((v - topV) / max(fy, 0.6f)) * (0.3f + 0.7f * smooth01((vnoise(u / 11f, 70) - 0.2f) / 0.3f)))
+            c = lerp(c, lit(lip, 1.1f, (0.3f + 0.7f * sinEl) * direct * shd), smooth01((v - topV) / max(fy, 0.6f)) * (0.3f + 0.7f * smooth01((vnoise(u / 11f, 70) - 0.2f) / 0.3f)))
         }
         return c
     }
@@ -579,7 +622,7 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         }
         // The slope's swells and hollows catch more or less of the light; under the trees it is dappled.
         val swell = pn(u / 45f, v / 30f, 258)
-        val sun = (slopeLit * (1f + 0.5f * swell)).coerceIn(0f, 1f) * (0.7f + 0.3f * smooth01(0.5f + 1.3f * pn(u / 3.6f - v / 7f * lxSlope, v / 8f, 259)))
+        val sun = (slopeLit * (1f + 0.5f * swell)).coerceIn(0f, 1f) * sunHere(c, v) * (0.7f + 0.3f * smooth01(0.5f + 1.3f * pn(u / 3.6f - v / 7f * lxSlope, v / 8f, 259)))
         val amb = (1f + 0.1f * swell) * (1f - 0.22f * season.canopy)
         return lit(alb, amb, sun * (1f - 0.3f * (1f - max(sc, fan))))
     }
@@ -648,7 +691,7 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         if (season.tips > 0.01f) twig = lerp(twig, tipC, season.tips * 0.35f * up)
         if (sn > 0f) twig = lerp(twig, snowC, sn * N.SNOW_ON_TREES * 0.7f)
         val alb = lerp(twig, fol, leaf)
-        val c3v = lit(alb, 0.8f + 0.2f * up, direct * (0.25f + 0.45f * up) * (0.5f + 0.5f * smooth01(lzA[c] * 2f + 0.5f)))
+        val c3v = lit(alb, 0.8f + 0.2f * up, direct * sunHere(c, hR[c] + dv) * (0.25f + 0.45f * up) * (0.5f + 0.5f * smooth01(lzA[c] * 2f + 0.5f)))
         oR = c3v.r; oG = c3v.g; oB = c3v.b; oA = a
         // Against the Sun the treetops glow.
         if (rim[c] > 0.01f) {
@@ -788,7 +831,7 @@ internal class NaturalRender(private val scene: TileScene, look: Look, private v
         val stand = smooth01((fbm2(u / 140f, vb / 70f, 331) - 0.12f) / 0.2f)
         val ever = t4 < N.EVERGREEN_SHARE * (if (where == SLOPE) 0.06f + 2f * stand else 0.9f)
         // Trees on the slope's swells catch more of the Sun than those in its hollows.
-        val sunVis = if (where == RIM) direct else slopeSun * (1f + 0.3f * pn(u / 45f, vb / 30f, 258)).coerceIn(0f, 1.3f)
+        val sunVis = (if (where == RIM) direct else slopeSun * (1f + 0.3f * pn(u / 45f, vb / 30f, 258)).coerceIn(0f, 1.3f)) * sunHere(c, vb + hgt * 0.6f)
         val lx = lxA[c]; val lz = lzA[c]; val ly = sinEl
         val rimK = if (where == RIM) rim[c] else 0f
         val rBase = ywS - 0.5f - vb / fy
