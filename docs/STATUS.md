@@ -100,7 +100,8 @@ from the phone has come back yet.
    inside). Chris on v0.1.21: "either illuminated or not vs a drifting line". **v0.1.22**: the edge moves down the
    cliffs within a glide (lit and shaded cliffs mixed per picture), glides through it ease in and out, a picture
    every 3 minutes while the light comes down; the 9 AM wake-up glide costs 5.1 s on the session machine (was 4.2).
-   90 tests pass in the session. Chris tests v0.1.22 next. These replace steps 6 to 8 and 13 to 15 of the older report (the quarter-hour timer
+   90 tests pass in the session; CI run 22 passed and the release exists
+   (https://github.com/Wotworth/Palisades/releases/tag/v0.1.22, versionName 0.1.22, Palisades key). Chris tests v0.1.22 next. These replace steps 6 to 8 and 13 to 15 of the older report (the quarter-hour timer
    no longer runs once the launcher calls `seen`); its other steps still apply.
 1. Chris runs the phone steps at the end of docs/reports/PH-1-natural.md with launcher v0.9.197 or later
    and Palisades v0.1.10: the battery setup (5 steps), then steps 1 to 14. Step 15 comes 17 days later
